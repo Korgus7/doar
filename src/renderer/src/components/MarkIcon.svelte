@@ -18,12 +18,12 @@
     flex: none;
   }
   .m1 {
-    color: #b5483f;
+    color: #d93b30;
   }
   .m2 {
-    color: #c98a2e;
+    color: #ec8d14;
   }
   .m3 {
-    color: #4f8a5b;
+    color: #2f9e4f;
   }
 </style>

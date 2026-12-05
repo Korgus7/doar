@@ -116,3 +116,33 @@ test('krúžok stavu: kliknutie mení stav, filter v hornom paneli, náhľad a p
   db.close()
   expect(marks).toEqual({ 'Zmluva na podpis': 1, 'Faktúra za november': 3, 'Pozvánka na obed': 1 })
 })
+
+test('farba konta: ikona otvorí výber farby s priehľadnosťou', async () => {
+  const dataDir = seed()
+  const { app } = await launchApp({ DOAR_DATA_DIR: dataDir, LANG: 'sk_SK.UTF-8' })
+  try {
+    const win = await app.firstWindow()
+    await expect(win.getByRole('listbox').getByRole('option').first()).toBeVisible({ timeout: 20_000 })
+    await win.getByRole('button', { name: 'Nastavenia', exact: true }).click()
+    const dlg = win.getByRole('dialog', { name: 'Nastavenia' })
+    const picker = dlg.getByRole('dialog', { name: 'Farba' })
+    await expect(picker).toHaveCount(0)
+    await dlg.getByRole('button', { name: 'Farba', exact: true }).click()
+    await picker.getByRole('button', { name: '#9DDD08' }).click()
+    await picker.getByRole('slider').fill('20')
+    await expect(picker.getByText('Priehľadnosť: 20 %')).toBeVisible()
+    await expect(picker.getByRole('textbox', { name: 'Kód farby' })).toHaveValue('#9DDD08CC')
+    await win.keyboard.press('Escape')
+    await expect(picker).toHaveCount(0)
+    await expect(dlg).toBeVisible()
+    await dlg.getByLabel('Názov konta').fill('Stav')
+    await dlg.getByRole('button', { name: 'Uložiť', exact: true }).click()
+    await expect(dlg.getByText('Uložené.')).toBeVisible()
+  } finally {
+    await app.close()
+  }
+  const db = openDb(join(dataDir, 'doar.db'))
+  const row = db.prepare('SELECT color FROM accounts WHERE id = 1').get() as { color: string }
+  db.close()
+  expect(row.color).toBe('#9ddd08cc')
+})

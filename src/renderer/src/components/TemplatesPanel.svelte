@@ -170,7 +170,7 @@
     padding: 0.35em 0.55em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
   }
   .status {
     margin: 0.4rem 0 0;

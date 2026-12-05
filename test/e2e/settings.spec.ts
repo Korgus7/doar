@@ -30,7 +30,13 @@ test('nastavenia: názov, farba, podpis v novej správe, server, upozornenia, od
   const dlg = win.getByRole('dialog', { name: 'Nastavenia' })
   await dlg.getByLabel('Názov konta').fill('Práca')
   await dlg.getByLabel('Meno odosielateľa').fill('Tomáš Kováč')
-  await dlg.getByRole('radio', { name: 'Farba 3' }).check()
+  // Farba: ikona → panel s farbami a priehľadnosťou.
+  await dlg.getByRole('button', { name: 'Farba', exact: true }).click()
+  const picker = dlg.getByRole('dialog', { name: 'Farba' })
+  await picker.getByRole('button', { name: '#9DDD08' }).click()
+  await picker.getByRole('slider').fill('20')
+  await expect(picker.getByText('Priehľadnosť: 20 %')).toBeVisible()
+  await win.keyboard.press('Escape')
   await dlg.getByRole('button', { name: 'Uložiť', exact: true }).click()
   await expect(dlg.getByText('Uložené.')).toBeVisible()
   // Podpis (od 0.9 formátovaný, môže ich byť viac).

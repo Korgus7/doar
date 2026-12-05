@@ -1,67 +1,81 @@
 /* Doar – základné tokeny. */
-/* Paleta 0.6: jemne krémová svetlá téma, grafitová tmavá, tmavá oceľová ako hlavná farba.
-   Zaoblenia minimálne (3 px). Tmavá téma podľa systému, alebo vynútená cez data-theme (Nastavenia → Vzhľad). */
+/* Paleta 1.1: podľa Korgus Playera/Commandera – svetlá sivomodrá, tmavá grafitovo-modrá, modrá horná lista
+   s bielymi priesvitnými tlačidlami a tenkými rámikmi. Zaoblenia minimálne (3 px). Tmavá téma podľa systému,
+   alebo vynútená cez data-theme (Nastavenia → Vzhľad). */
 :root {
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'SF Pro Text', Cantarell, 'Noto Sans', sans-serif;
-  --font-size: 14px;
+  --font-size: 13.5px;
   --radius: 3px;
   --radius-sm: 3px;
 
-  --bg: #f4f2ee;
-  --surface: #fbfaf7;
-  --surface-2: #f1efea;
-  --surface-3: #e8e5df;
-  --border: #e3e0da;
-  --text: #1d2229;
-  --text-muted: #5f646c;
-  --accent: #2d4362;
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --surface-3: #e6e9ee;
+  --border: #c3cad4;
+  --text: #1f2630;
+  --text-muted: #5d6876;
+  --accent: #2f5384;
   --accent-text: #ffffff;
-  --accent-soft: #dde2e8;
+  --accent-soft: #b9cbe4;
   --danger: #b3261e;
   --warning: #8a5300;
   --ok: #2e7d4f;
-  --focus: #2d4362;
-  --shadow: 0 1px 2px rgb(29 34 41 / 6%), 0 2px 6px rgb(29 34 41 / 8%);
+  --focus: #2f5384;
+  --shadow: 0 1px 2px rgb(31 38 48 / 8%), 0 2px 6px rgb(31 38 48 / 10%);
+  /* horná lista (ako v Korgus Playeri/Commanderi): modrá, biely text, priesvitné tlačidlá s tenkým rámikom */
+  --bar: #2f5384;
+  --bar-text: #ffffff;
+  --bar-field: #ffffff;
+  --bar-on: #2f80ff;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #1b1c1e;
-    --surface: #222326;
-    --surface-2: #19191b;
-    --surface-3: #2a2c30;
-    --border: #34363b;
-    --text: #e7e6e3;
-    --text-muted: #a5a8ad;
-    --accent: #8ea6c6;
-    --accent-text: #10151c;
-    --accent-soft: #2e3746;
+    --bg: #161b22;
+    --surface: #14191f;
+    --surface-2: #181e25;
+    --surface-3: #252e3a;
+    --border: #2f3a48;
+    --text: #d3d9e1;
+    --text-muted: #8794a5;
+    --accent: #6d93c9;
+    --accent-text: #0d1520;
+    --accent-soft: #2d4362;
     --danger: #ff8a80;
     --warning: #e9b25c;
     --ok: #6fcf97;
-    --focus: #8ea6c6;
+    --focus: #6d93c9;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
+    --bar: #253e63;
+    --bar-text: #ffffff;
+    --bar-field: #14191f;
+    --bar-on: #2f80ff;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #1b1c1e;
-  --surface: #222326;
-  --surface-2: #19191b;
-  --surface-3: #2a2c30;
-  --border: #34363b;
-  --text: #e7e6e3;
-  --text-muted: #a5a8ad;
-  --accent: #8ea6c6;
-  --accent-text: #10151c;
-  --accent-soft: #2e3746;
+  --bg: #161b22;
+  --surface: #14191f;
+  --surface-2: #181e25;
+  --surface-3: #252e3a;
+  --border: #2f3a48;
+  --text: #d3d9e1;
+  --text-muted: #8794a5;
+  --accent: #6d93c9;
+  --accent-text: #0d1520;
+  --accent-soft: #2d4362;
   --danger: #ff8a80;
   --warning: #e9b25c;
   --ok: #6fcf97;
-  --focus: #8ea6c6;
+  --focus: #6d93c9;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
+  --bar: #253e63;
+  --bar-text: #ffffff;
+  --bar-field: #14191f;
+  --bar-on: #2f80ff;
   color-scheme: dark;
 }
 
@@ -109,7 +123,7 @@ textarea {
   padding: 0.42em 0.55em;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
 }
 :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):focus,
@@ -123,24 +137,65 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-  padding: 0.5em 1em;
+  padding: 0.45em 1em;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
 }
-.btn:hover {
-  background: var(--surface-2);
+.btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
 }
+.btn:active:not(:disabled) {
+  background: var(--accent-soft);
+}
+/* Hlavné tlačidlo ako predvolené v okne FTP: biele, s tmavším modrým rámikom. */
 .btn-primary {
-  background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-text);
+  box-shadow: inset 0 0 0 0.4px var(--accent);
+  color: var(--text);
   font-weight: 600;
 }
-.btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.12);
+
+/* Horná lista (hlavné okno, okno novej správy). */
+.topbar {
+  background: var(--bar);
+  color: var(--bar-text);
+  border-bottom: 1px solid color-mix(in srgb, var(--bar) 70%, black);
+}
+.topbar .btn {
+  border-color: rgb(255 255 255 / 24%);
+  background: rgb(255 255 255 / 10%);
+  color: var(--bar-text);
+  box-shadow: none;
+}
+.topbar .btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 18%);
+  border-color: rgb(255 255 255 / 34%);
+}
+.topbar .btn:active:not(:disabled) {
+  background: rgb(255 255 255 / 26%);
+}
+.topbar .btn-primary {
+  border-color: rgb(255 255 255 / 42%);
+  background: rgb(255 255 255 / 17%);
+  font-weight: 600;
+}
+.topbar .btn.on,
+.topbar .btn[aria-pressed='true'] {
+  border-color: var(--bar-on);
+  background: var(--bar-on);
+}
+.topbar .btn:disabled {
+  opacity: 0.55;
+}
+.topbar :focus-visible {
+  outline-color: #ffffff;
+}
+.topbar :where(input:not([type='checkbox'], [type='radio']), select) {
+  border-color: transparent;
+  background: var(--bar-field);
+  color: var(--text);
 }
 
 .visually-hidden {
@@ -150,4 +205,24 @@ textarea {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Posuvníky: hranaté (zaoblenie najviac 3 px), tenký jazdec v tónoch témy. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 28%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 45%, transparent) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }

@@ -9,6 +9,7 @@
   import { errorText, showToast } from '../lib/actions.svelte'
   import { settingsUi } from '../lib/settings.svelte'
   import RulesSettings from './RulesSettings.svelte'
+  import ColorPicker from './ColorPicker.svelte'
   import SignaturesEditor from './SignaturesEditor.svelte'
   import AiSettings from './AiSettings.svelte'
   import { oauthProviderName, oauthSignIn } from '../lib/oauth.svelte'
@@ -266,19 +267,10 @@
                   <input bind:value={form.name} maxlength="100" required />
                   <small>{t('account.nameHint')}</small>
                 </label>
-                <fieldset class="field">
-                  <legend>{t('account.color')}</legend>
-                  {#each [ACCOUNT_COLORS_VIVID, [...ACCOUNT_COLORS_MUTED, ACCOUNT_COLOR_NEUTRAL]] as row, r (r)}
-                    <div class="swatches">
-                      {#each row as c, i (c)}
-                        {@const n = r * ACCOUNT_COLORS_VIVID.length + i + 1}
-                        <label class="swatch" style:background={c} title={t('account.colorPick', { n })}>
-                          <input type="radio" name="color" value={c} bind:group={form.color} aria-label={t('account.colorPick', { n })} />
-                        </label>
-                      {/each}
-                    </div>
-                  {/each}
-                </fieldset>
+                <div class="field color-field">
+                  <span>{t('account.color')}</span>
+                  <ColorPicker bind:value={form.color} presets={[...ACCOUNT_COLORS_VIVID, ...ACCOUNT_COLORS_MUTED, ACCOUNT_COLOR_NEUTRAL]} label={t('account.color')} />
+                </div>
                 {#if details.protocol !== 'graph' && !details.localOnly}
                   <label class="check">
                     <input type="checkbox" bind:checked={form.saveSentCopy} />
@@ -688,41 +680,12 @@
     padding: 0.42em 0.55em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font: inherit;
   }
-  .swatches {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-  .swatches + .swatches {
-    margin-top: 0.5rem;
-  }
-  .swatch {
-    width: 1.7rem;
-    height: 1.7rem;
-    border-radius: var(--radius);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    border: 2px solid transparent;
-  }
-  .swatch:has(input:checked) {
-    border-color: var(--text);
-    box-shadow: inset 0 0 0 2px var(--surface);
-  }
-  .swatch:has(input:focus-visible) {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .swatch input {
-    opacity: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    cursor: pointer;
+  .color-field {
+    align-items: flex-start;
   }
   .check {
     display: flex;

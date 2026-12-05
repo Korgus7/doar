@@ -255,7 +255,7 @@
     padding: 0.4em 0.55em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
   }
   .buttons {
     display: flex;

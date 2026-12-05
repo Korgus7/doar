@@ -213,7 +213,7 @@
     padding: 0.1rem 0.3rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font-size: 0.82rem;
   }

@@ -148,7 +148,7 @@
     padding: 0.35em 0.5em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
   }
   .dates {

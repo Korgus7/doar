@@ -151,7 +151,8 @@ export function updateAccount(db: Db, id: number, patch: AccountPatch): AccountS
     args.push(name.trim())
   }
   if (typeof patch?.color === 'string') {
-    if (!/^#[0-9a-f]{6}$/i.test(patch.color)) throw err('INVALID_COLOR', 'Neplatná farba')
+    // #rrggbb alebo #rrggbbaa (s priehľadnosťou)
+    if (!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(patch.color)) throw err('INVALID_COLOR', 'Neplatná farba')
     sets.push('color = ?')
     args.push(patch.color.toLowerCase())
   }

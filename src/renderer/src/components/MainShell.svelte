@@ -160,7 +160,7 @@
 />
 
 <div class="shell">
-  <div class="toolbar">
+  <div class="toolbar topbar">
     <button class="btn btn-primary" onclick={() => window.doar.openCompose('new')} title={kbd('Ctrl+N')}><Icon name="compose" />{t('toolbar.newMessage')}</button>
     <button class="btn" onclick={() => (ui.contacts = true)}><Icon name="contacts" />{t('toolbar.contacts')}</button>
     <button class="btn" onclick={syncNow} disabled={syncing} title="F5">
@@ -176,7 +176,7 @@
           title={t('mark.only', { state: t(`mark.${m}`) })}
           aria-label={t('mark.only', { state: t(`mark.${m}`) })}
           disabled={isArchiveId(mail.folderId)}
-          onclick={() => void toggleMarkFilter(m)}><MarkIcon mark={m} size={15} /></button
+          onclick={() => void toggleMarkFilter(m)}><MarkIcon mark={m} size={17} /></button
         >
       {/each}
     </div>
@@ -260,52 +260,42 @@
   .toolbar {
     display: flex;
     gap: 0.5rem;
-    padding: 0.45rem 0.6rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    padding: 0.5rem 0.6rem;
   }
   .toolbar .btn {
     padding: 0.35em 0.8em;
   }
   .icon-btn {
     padding-inline: 0.55em !important;
-    color: var(--text-muted);
-  }
-  .icon-btn:hover {
-    color: var(--text);
   }
   .sync-ico {
     display: inline-flex;
   }
+  /* Len krúžky, bez rámika; zapnutý filter = plná farba s bielym obrúčkom. */
   .marks {
     display: flex;
     align-items: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
+    gap: 0.15rem;
   }
   .mark-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    align-self: stretch;
+    width: 1.55rem;
+    height: 1.55rem;
+    padding: 0;
     border: 0;
+    border-radius: var(--radius-sm);
     background: none;
     cursor: pointer;
-    opacity: 0.5;
-  }
-  .mark-btn + .mark-btn {
-    border-inline-start: 1px solid var(--border);
+    opacity: 0.7;
   }
   .mark-btn:hover:not(:disabled) {
-    opacity: 0.85;
-    background: var(--surface-2);
+    opacity: 1;
   }
   .mark-btn.on {
     opacity: 1;
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
-    box-shadow: inset 0 -2px 0 var(--accent);
+    box-shadow: 0 0 0 2px #ffffff;
   }
   .mark-btn:disabled {
     cursor: default;
@@ -339,21 +329,21 @@
     min-width: 8rem;
     padding-block: 0.38em;
     padding-inline: 1.9rem 2.2rem;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--bar-field);
     color: var(--text);
   }
   .search select {
     padding: 0.36em 0.5em;
-    border: 1px solid var(--border);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--bar-field);
     color: var(--text);
     max-width: 14rem;
   }
   .toolbar .btn:disabled {
-    opacity: 0.7;
+    opacity: 0.8;
   }
   .spin {
     display: inline-block;

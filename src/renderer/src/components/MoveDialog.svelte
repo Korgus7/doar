@@ -152,7 +152,7 @@
     padding: 0.45em 0.6em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     margin-bottom: 0.5rem;
   }

@@ -601,7 +601,7 @@
 />
 
 <div class="compose">
-  <header class="bar">
+  <header class="bar topbar">
     <span class="split">
       <button class="btn btn-primary" onclick={() => void send()} disabled={sending || !ready || resizing} title={t('compose.shortcut')}>
         {sending ? t('compose.sending') : `${t('compose.send')} ➤`}
@@ -743,8 +743,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.6rem 1rem;
-    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 1rem;
   }
   .bar .btn {
     white-space: nowrap;
@@ -793,10 +792,10 @@
     white-space: nowrap;
     margin-inline-start: auto;
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: rgb(255 255 255 / 78%);
   }
   .status.warn {
-    color: var(--warning);
+    color: #ffd08a;
   }
   .fields {
     padding: 0.4rem 1rem 0.2rem;
@@ -819,7 +818,7 @@
     padding: 0.4em 0.55em;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     width: 100%;
     min-width: 0;
   }
@@ -869,7 +868,7 @@
     padding: 0.1rem 0.3rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font-size: 0.82rem;
   }

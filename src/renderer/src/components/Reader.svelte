@@ -108,9 +108,10 @@
   }
 
   const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
-  const BASE_CSS = `html{color-scheme:light}body{margin:0;padding:16px 20px 32px;font:14px/1.55 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;color:#1d2229;background:#fbfaf7;overflow-wrap:anywhere}
-img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:100%}.doar-plain{white-space:pre-wrap}blockquote{margin:0;margin-inline-start:.4em;padding-inline-start:.8em;border-inline-start:3px solid #d6d2ca;color:#4f555d}a{color:#2d4362}
-:where(p,div,li,td,th,dd,dt,blockquote,pre,h1,h2,h3,h4,h5,h6,.doar-plain):not([dir]):not([dir] *){unicode-bidi:plaintext}`
+  const BASE_CSS = `html{color-scheme:light}body{margin:0;padding:16px 20px 32px;font:14px/1.55 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;color:#1f2630;background:#ffffff;overflow-wrap:anywhere}
+img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:100%}.doar-plain{white-space:pre-wrap}blockquote{margin:0;margin-inline-start:.4em;padding-inline-start:.8em;border-inline-start:3px solid #c3cad4;color:#4f5967}a{color:#2f5384}
+:where(p,div,li,td,th,dd,dt,blockquote,pre,h1,h2,h3,h4,h5,h6,.doar-plain):not([dir]):not([dir] *){unicode-bidi:plaintext}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:3px;background:rgba(31,38,48,.28) padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(31,38,48,.45) padding-box}`
 
   /** Preklad (tlačidlo Preložiť) sa ukáže priamo v správe namiesto originálu, kým nie je „Zobraziť originál“. */
   const bodyHtml = $derived(view && aiUi.translateFor === view.id && aiUi.translated?.id === view.id && !aiUi.showOriginal ? aiUi.translated.html : (view?.html ?? ''))
@@ -693,7 +694,7 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     flex: 1;
     width: 100%;
     border: 0;
-    background: #fbfaf7;
+    background: #ffffff;
     min-height: 0;
   }
   /* Prílohy nad textom správy – hneď viditeľné; dajú sa potiahnuť myšou na plochu alebo do priečinka. */
