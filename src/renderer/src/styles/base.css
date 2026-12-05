@@ -136,11 +136,13 @@ textarea {
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  padding: 0.45em 1em;
+  gap: 0.45em;
+  padding: 0.34em 0.85em;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
+  color: color-mix(in srgb, var(--text) 88%, var(--surface));
+  font-size: 0.93em;
   cursor: pointer;
 }
 .btn:hover:not(:disabled) {
@@ -154,7 +156,7 @@ textarea {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 0.4px var(--accent);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Horná lista (hlavné okno, okno novej správy). */
@@ -164,6 +166,7 @@ textarea {
   border-bottom: 1px solid color-mix(in srgb, var(--bar) 70%, black);
 }
 .topbar .btn {
+  font-size: 1em;
   border-color: rgb(255 255 255 / 24%);
   background: rgb(255 255 255 / 10%);
   color: var(--bar-text);
@@ -179,7 +182,7 @@ textarea {
 .topbar .btn-primary {
   border-color: rgb(255 255 255 / 42%);
   background: rgb(255 255 255 / 17%);
-  font-weight: 600;
+  font-weight: 500;
 }
 .topbar .btn.on,
 .topbar .btn[aria-pressed='true'] {

@@ -293,33 +293,36 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
               {/if}
               <button class="btn small" class:on={aiUi.translateFor === view.id} title={t('ai.translate.buttonTitle')} onclick={() => (aiUi.translateFor = aiUi.translateFor === view!.id ? null : view!.id)}><Icon name="ai" size={15} />{t('ai.translate.button')}</button>
             {/if}
+          </div>
+          <div class="tools">
+            {#if listItem && !isArchiveId(view.id) && !isDraft(view.id)}
+              <button class="mark-state" class:none={!listItem.mark} title={t('mark.tip', { state: t(`mark.${listItem.mark}`) })} onclick={cycleMark}
+                ><MarkIcon mark={listItem.mark} size={16} /><span>{t(`mark.${listItem.mark}`)}</span></button
+              >
+              <span class="tools-sep" aria-hidden="true"></span>
+            {/if}
             {#if isArchiveId(view.id)}
               <span class="readonly" title={isEmlId(view.id) ? t('reader.emlHint') : t('archive.readOnlyHint')}><Icon name="archive" size={14} /> {isEmlId(view.id) ? t('reader.emlFile') : t('archive.readOnly')}</span>
-              <button class="icon" title={kbd(`${t('reader.print')} (Ctrl+P)`)} aria-label={t('reader.print')} onclick={() => window.doar.printHtml(printDocument(view!), view!.subject)}><Icon name="print" size={17} /></button>
-              <button class="icon" title={t('reader.more')} aria-label={t('reader.more')} aria-haspopup="menu" onclick={(e) => moreMenu(e, view!)}><Icon name="more" size={17} /></button>
+              <button class="icon" title={kbd(`${t('reader.print')} (Ctrl+P)`)} aria-label={t('reader.print')} onclick={() => window.doar.printHtml(printDocument(view!), view!.subject)}><Icon name="print" size={16} /></button>
+              <button class="icon" title={t('reader.more')} aria-label={t('reader.more')} aria-haspopup="menu" onclick={(e) => moreMenu(e, view!)}><Icon name="more" size={16} /></button>
             {:else if listItem}
-              <button class="icon" title={listItem.flagged ? t('reader.unflag') : t('reader.flag')} aria-label={listItem.flagged ? t('reader.unflag') : t('reader.flag')} class:on={listItem.flagged} onclick={toggleFlag}><Icon name="star" size={17} filled={listItem.flagged} /></button>
-              <button class="icon" title={listItem.seen ? t('reader.markUnread') : t('reader.markRead')} aria-label={listItem.seen ? t('reader.markUnread') : t('reader.markRead')} onclick={toggleSeen}><Icon name={listItem.seen ? 'unread' : 'read'} size={17} /></button>
+              <button class="icon" title={listItem.flagged ? t('reader.unflag') : t('reader.flag')} aria-label={listItem.flagged ? t('reader.unflag') : t('reader.flag')} class:on={listItem.flagged} onclick={toggleFlag}><Icon name="star" size={16} filled={listItem.flagged} /></button>
+              <button class="icon" title={listItem.seen ? t('reader.markUnread') : t('reader.markRead')} aria-label={listItem.seen ? t('reader.markUnread') : t('reader.markRead')} onclick={toggleSeen}><Icon name={listItem.seen ? 'unread' : 'read'} size={16} /></button>
               {#if !allInArchive([listItem.id])}
-                <button class="icon" title={`${t('actions.archive')} (E)`} aria-label={t('actions.archive')} onclick={() => archive([listItem!.id])}><Icon name="archive" size={17} /></button>
+                <button class="icon" title={`${t('actions.archive')} (E)`} aria-label={t('actions.archive')} onclick={() => archive([listItem!.id])}><Icon name="archive" size={16} /></button>
               {/if}
-              <button class="icon" title={kbd(`${t('reader.print')} (Ctrl+P)`)} aria-label={t('reader.print')} onclick={() => window.doar.printHtml(printDocument(view!), view!.subject)}><Icon name="print" size={17} /></button>
+              <button class="icon" title={kbd(`${t('reader.print')} (Ctrl+P)`)} aria-label={t('reader.print')} onclick={() => window.doar.printHtml(printDocument(view!), view!.subject)}><Icon name="print" size={16} /></button>
               <button
                 class="icon"
                 title={`${allInTrash([listItem.id]) ? t('actions.deleteForever') : t('actions.delete')} (Del)`}
                 aria-label={allInTrash([listItem.id]) ? t('actions.deleteForever') : t('actions.delete')}
-                onclick={() => remove([listItem!.id])}><Icon name="trash" size={17} /></button
+                onclick={() => remove([listItem!.id])}><Icon name="trash" size={16} /></button
               >
-              <button class="icon" title={t('reader.more')} aria-label={t('reader.more')} aria-haspopup="menu" onclick={(e) => moreMenu(e, view!)}><Icon name="more" size={17} /></button>
+              <button class="icon" title={t('reader.more')} aria-label={t('reader.more')} aria-haspopup="menu" onclick={(e) => moreMenu(e, view!)}><Icon name="more" size={16} /></button>
             {/if}
           </div>
         {/if}
       </div>
-      {#if listItem && !isArchiveId(view.id) && !isDraft(view.id)}
-        <button class="mark-state" class:none={!listItem.mark} title={t('mark.tip', { state: t(`mark.${listItem.mark}`) })} onclick={cycleMark}
-          ><MarkIcon mark={listItem.mark} size={20} /><span>{t(`mark.${listItem.mark}`)}</span></button
-        >
-      {/if}
       <dl>
         <dt>{t('reader.from')}</dt>
         <dd class="from">
@@ -466,46 +469,60 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     color: var(--text-muted);
   }
   header {
-    padding: 1rem 1.25rem 0.6rem;
+    padding: 0.7rem 1rem 0.55rem;
     border-bottom: 1px solid var(--border);
-    /* Hlavička správy (predmet, tlačidlá, Od/Komu) na teplom sivom podklade – oddelená od textu správy. */
-    background: var(--surface-3);
+    /* Hlavička správy (predmet, tlačidlá, Od/Komu) na bledom sivomodrom podklade – oddelená od textu správy. */
+    background: var(--header-bg);
+    --header-bg: color-mix(in srgb, var(--surface-3) 55%, var(--surface));
   }
   header .icon:hover {
-    background: color-mix(in srgb, var(--text) 8%, var(--surface-3));
+    background: color-mix(in srgb, var(--text) 8%, var(--header-bg));
   }
+  /* Predmet hore, pod ním jeden riadok tlačidiel zarovnaný doľava (ako lišta v Commanderi). */
   .titlebar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.5rem;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
   }
   h1 {
-    /* Pri úzkom paneli sa tlačidlá presunú pod nadpis, nadpis sa nesmie zúžiť na pár písmen. */
-    flex: 1 1 14rem;
-    margin: 0 0 0.6rem;
-    font-size: 1.05rem;
+    margin: 0 0 0.45rem;
+    font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
   .actions {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
     display: flex;
-    gap: 0.3rem;
+    gap: 0.25rem;
     align-items: center;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
   .icon {
     border: 1px solid transparent;
     background: none;
     border-radius: var(--radius-sm);
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     color: var(--text-muted);
-    font-size: 1.05rem;
+  }
+  /* Druhý riadok: stav vybavenia a ikony – vždy pod tlačidlami, nerozhadzujú sa. */
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-wrap: wrap;
+    margin: -0.1rem 0 0.35rem;
+  }
+  .tools-sep {
+    align-self: stretch;
+    margin: 0.3rem 0.35rem;
+    border-inline-start: 1px solid var(--border);
   }
   .icon:hover {
     background: var(--surface-2);
@@ -516,14 +533,14 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
   .mark-state {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    margin: 0 0 0.6rem;
-    padding: 0.2rem 0.5rem 0.2rem 0.3rem;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.12rem 0.45rem 0.12rem 0.2rem;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: none;
     color: var(--text);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
   }
@@ -532,14 +549,14 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     font-weight: 400;
   }
   .mark-state:hover {
-    background: color-mix(in srgb, var(--text) 8%, var(--surface-3));
+    background: color-mix(in srgb, var(--text) 8%, var(--header-bg));
   }
   dl {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.15rem 0.75rem;
+    gap: 0.1rem 0.75rem;
     margin: 0;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
   dt {
     color: var(--text-muted);
@@ -640,20 +657,22 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     font-weight: 400;
     font-size: 0.82rem;
   }
-  /* Zablokované obrázky: nízky pruh v jantárovom tóne (výraznejší než bežné pozadie, nie krikľavý). */
+  /* Zablokované obrázky: tenký pruh v jemnej oranžovej (teplý, nie krikľavý), s tmavšou čiarou vľavo. */
   .banner {
+    --tone: #e0732c;
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem 0.5rem;
     align-items: center;
     justify-content: space-between;
-    margin-top: 0.5rem;
-    padding: 0.2rem 0.3rem 0.2rem 0.6rem;
-    border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-    border-inline-start: 3px solid var(--warning);
+    margin-top: 0.45rem;
+    padding: 0.18rem 0.25rem 0.18rem 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--surface));
+    border-inline-start: 3px solid var(--tone);
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--warning) 14%, var(--bg));
-    font-size: 0.78rem;
+    background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+    color: color-mix(in srgb, var(--tone) 55%, var(--text));
+    font-size: 0.8rem;
   }
   .banner-actions {
     display: flex;
@@ -682,13 +701,13 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     }
   }
   .banner .btn.small {
-    padding: 0.05em 0.5em;
-    font-size: 0.74rem;
-    border-color: color-mix(in srgb, var(--warning) 55%, transparent);
+    padding: 0.08em 0.55em;
+    font-size: 0.78rem;
+    border-color: color-mix(in srgb, var(--tone) 35%, var(--surface));
   }
   .btn.small {
-    padding: 0.2em 0.6em;
-    font-size: 0.82rem;
+    padding: 0.22em 0.65em;
+    font-size: 0.9em;
   }
   iframe {
     flex: 1;

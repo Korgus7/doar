@@ -321,7 +321,7 @@
           openMenu(e.clientX, e.clientY, [{ label: t('actions.markFolderRead'), disabled: !unifiedUnread, run: () => void markFolderRead(null) }], t('folders.unifiedInbox'))
         }}
       >
-        <span class="icon"><Icon name="inboxes" /></span>
+        <span class="icon"><Icon name="inboxes" size={15} /></span>
         <span class="name">{t('folders.unifiedInbox')}</span>
         {#if unifiedUnread}<span class="badge">{unifiedUnread}</span>{/if}
       </button>
@@ -441,7 +441,7 @@
               ondragleave={() => dropTarget === f.id && ((dropTarget = null), (dropEdge = null))}
               ondrop={(e) => onDrop(e, f)}
             >
-              <span class="ficon"><Icon name={f.specialUse ? ICON_OF[f.specialUse] : 'folder'} /></span>
+              <span class="ficon"><Icon name={f.specialUse ? ICON_OF[f.specialUse] : 'folder'} size={15} /></span>
               <span class="name">{label(f)}</span>
               {#if badge}
                 <span class="badge">{badge}</span>
@@ -482,7 +482,7 @@
               title={`${label(f)} – ${t('archive.count', { n: f.total })}`}
               onclick={() => selectFolder(f.id)}
             >
-              <span class="ficon"><Icon name={f.specialUse ? ICON_OF[f.specialUse] : 'folder'} /></span>
+              <span class="ficon"><Icon name={f.specialUse ? ICON_OF[f.specialUse] : 'folder'} size={15} /></span>
               <span class="name">{label(f)}</span>
               {#if f.unread && f.specialUse !== 'sent' && f.specialUse !== 'drafts' && f.specialUse !== 'trash'}
                 <span class="badge">{f.unread}</span>
@@ -500,8 +500,9 @@
   .pane {
     height: 100%;
     overflow-y: auto;
-    padding: 0.5rem 0.45rem 1rem;
+    padding: 0.45rem 0.4rem 1rem;
     background: var(--surface-2);
+    font-size: 0.93em;
   }
   .tree {
     list-style: none;
@@ -510,8 +511,8 @@
   }
   /* Každé konto je samostatný blok: podfarbená hlavička s farbou konta a jeho priečinky. */
   .account {
-    margin-top: 0.7rem;
-    padding-bottom: 0.2rem;
+    margin-top: 0.45rem;
+    padding-bottom: 0.15rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -521,10 +522,10 @@
     display: flex;
     align-items: center;
     gap: 0.15rem;
-    margin: 0 0 0.2rem;
-    padding: 0.3rem 0.35rem 0.3rem 0;
-    padding-inline: 0 0.35rem;
-    border-inline-start: 5px solid var(--acc, var(--text-muted));
+    margin: 0 0 0.1rem;
+    padding: 0.15rem 0.3rem 0.15rem 0;
+    padding-inline: 0 0.3rem;
+    border-inline-start: 4px solid var(--acc, var(--text-muted));
     background: color-mix(in srgb, var(--acc, transparent) 18%, var(--surface-3));
     font-size: 0.8rem;
     font-weight: 600;
@@ -633,9 +634,9 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     width: 100%;
-    padding: 0.32rem 0.75rem;
+    padding: 0.2rem 0.6rem;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
