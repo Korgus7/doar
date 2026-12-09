@@ -25,6 +25,8 @@ import { getAccount } from './accounts'
 import type { CoreToMain, MainToCore, PortMessage } from '../shared/ipc'
 import { isRequestChannel } from '../shared/ipc'
 import { classifyError } from './mail/connection-test'
+import { PgpService } from './pgp/service'
+import { setPgp } from './pgp/hooks'
 
 interface ParentPortLike {
   on(event: 'message', fn: (e: { data: unknown; ports: MessagePortLike[] }) => void): void
@@ -173,7 +175,11 @@ function init(dataDir: string, appVersion: string): void {
     invalidate: (id) => oauth.invalidate(id),
     discoveryUrl: process.env['DOAR_CARDDAV_TEST_URL'] ? () => process.env['DOAR_CARDDAV_TEST_URL']! : undefined
   })
+  // OpenPGP: kľúčenka a rozšifrovanie pri čítaní (mail/parse), šifrovanie konceptov (drafts).
+  const pgp = new PgpService(db, secrets)
+  setPgp(pgp)
   handlers = createHandlers({
+    pgp,
     contactSync,
     exports,
     imports,

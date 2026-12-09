@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { DoarApi, EventChannel, PickedFile, PortMessage, RequestChannel, UpdateState } from '../shared/ipc'
+import type { DoarApi, EventChannel, LockState, PickedFile, PortMessage, RequestChannel, UpdateState } from '../shared/ipc'
 
 /**
  * Jediný most medzi rozhraním a zvyškom aplikácie.
@@ -171,6 +171,35 @@ const api: DoarApi = {
     const h = (_e: unknown, s: UpdateState): void => fn(s)
     ipcRenderer.on('update-state', h)
     return () => ipcRenderer.removeListener('update-state', h)
+  },
+  lockState() {
+    return ipcRenderer.invoke('lock-state') as Promise<LockState>
+  },
+  onLockState(fn) {
+    const h = (_e: unknown, s: LockState): void => fn(s)
+    ipcRenderer.on('lock-state', h)
+    return () => ipcRenderer.removeListener('lock-state', h)
+  },
+  unlock(password) {
+    return ipcRenderer.invoke('lock-unlock', String(password ?? '')) as Promise<{ ok: boolean; waitSeconds: number }>
+  },
+  lockNow() {
+    ipcRenderer.send('lock-now')
+  },
+  masterEnable(password) {
+    return ipcRenderer.invoke('master-enable', String(password ?? '')) as Promise<{ ok: boolean; error?: string }>
+  },
+  masterChange(current, next) {
+    return ipcRenderer.invoke('master-change', String(current ?? ''), String(next ?? '')) as Promise<{ ok: boolean; error?: string }>
+  },
+  masterDisable(current) {
+    return ipcRenderer.invoke('master-disable', String(current ?? '')) as Promise<{ ok: boolean; error?: string }>
+  },
+  masterOptions(o) {
+    return ipcRenderer.invoke('master-options', { idleMinutes: o?.idleMinutes, lockWithSystem: o?.lockWithSystem }) as Promise<LockState>
+  },
+  masterReset() {
+    ipcRenderer.send('master-reset')
   },
   claimDraft(draftId) {
     return ipcRenderer.invoke('claim-draft', draftId) as Promise<boolean>

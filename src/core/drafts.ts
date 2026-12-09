@@ -1,10 +1,11 @@
 import type { BlobStore } from './store/blobs'
 import type { DraftRow, MailStore } from './store/mailstore'
-import type { Address, ComposeAttachment, ComposePrefill, DraftSaveInput } from '../shared/ipc'
+import type { Address, ComposeAttachment, ComposePgp, ComposePrefill, DraftSaveInput } from '../shared/ipc'
+import { pgpDraftWriter } from './pgp/hooks'
 import { composeMessage, newMessageId, parseAddressList, replySource } from './mail/compose'
 import { extractAttachments } from './mail/parse'
 import { htmlToText, inlineImages, outgoingHtml, sanitizeComposeHtml } from './mail/outgoing-html'
-import { account, originalRaw, resolveAttachments, type Ctx } from './compose-service'
+import { account, cleanPgp, originalRaw, resolveAttachments, type Ctx } from './compose-service'
 
 /**
  * Koncepty. Okno správy ukladá rozpísaný text priebežne do lokálnej databázy (nič sa nestratí ani pri páde);
@@ -25,6 +26,8 @@ export interface DraftData {
   /** Formátovaný text (prečistené HTML z editora), alebo null pri čistom texte. */
   html?: string | null
   replyToMessage: number | null
+  /** OpenPGP voľby. So šifrovaním sa koncept na server nahrá zašifrovaný vlastným kľúčom. */
+  pgp?: ComposePgp | null
 }
 
 export interface DraftAttachment {
@@ -57,7 +60,8 @@ export async function saveDraft(ctx: Ctx, input: DraftSaveInput): Promise<{ draf
     subject: str(input.subject, 1000),
     text: str(input.text, 5_000_000),
     html: typeof input.html === 'string' && input.html.trim() ? sanitizeComposeHtml(input.html) : null,
-    replyToMessage: Number.isInteger(input.replyToMessage) ? (input.replyToMessage as number) : null
+    replyToMessage: Number.isInteger(input.replyToMessage) ? (input.replyToMessage as number) : null,
+    pgp: cleanPgp(input.pgp)
   }
   if (data.html) data.text = htmlToText(data.html)
   const resolved = await resolveAttachments(ctx, input.attachments ?? [])
@@ -122,7 +126,8 @@ function prefillFromRow(row: DraftRow): ComposePrefill {
     forward: null,
     attachments: atts.map((a) => ({ source: { kind: 'blob' as const, sha: a.sha, name: a.name, contentType: a.contentType }, filename: a.name, size: a.size })),
     replyToMessage: d.replyToMessage,
-    draftId: row.id
+    draftId: row.id,
+    pgp: d.pgp ?? null
   }
 }
 
@@ -153,7 +158,9 @@ export async function prepareDraft(ctx: Ctx, messageId: number): Promise<Compose
     subject: src.subject,
     text: src.text,
     html: src.html ? sanitizeComposeHtml(src.html) || null : null,
-    replyToMessage: replyTo
+    replyToMessage: replyTo,
+    // Zašifrovaný koncept (z Doaru alebo iného programu) zostane zašifrovaný.
+    pgp: src.encrypted ? { encrypt: true, sign: true } : null
   }
   const id = ctx.store.insertDraft({
     accountId: m.account_id,
@@ -185,7 +192,8 @@ export async function draftFromRaw(ctx: Ctx, accountId: number, raw: Buffer, rep
     subject: src.subject,
     text: src.text,
     html: src.html ? sanitizeComposeHtml(src.html) || null : null,
-    replyToMessage
+    replyToMessage,
+    pgp: src.encrypted ? { encrypt: true, sign: true } : null
   }
   const id = ctx.store.insertDraft({ accountId: acc.id, messageId: newMessageId(acc.email), data, attachments: atts })
   schedulePush(ctx, id, acc.id, true)
@@ -211,5 +219,8 @@ export async function buildDraftRaw(store: MailStore, blobs: BlobStore, row: Dra
     references: original?.message_id ? [original.message_id] : [],
     attachments: [...atts.filter((a) => blobs.has(a.sha)).map((a) => ({ filename: a.name, content: blobs.read(a.sha), contentType: a.contentType })), ...(inlined?.images ?? [])]
   })
+  // Koncept správy, ktorá sa má zašifrovať: na server len zašifrovaný vlastným kľúčom.
+  const w = pgpDraftWriter()
+  if (d.pgp?.encrypt && w) return w.encryptDraft(raw, from.address)
   return raw
 }

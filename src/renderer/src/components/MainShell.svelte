@@ -17,6 +17,7 @@
   import { ui, undoLast, folderLabel } from '../lib/actions.svelte'
   import { runSearch } from '../lib/mail.svelte'
   import { openSettings } from '../lib/settings.svelte'
+  import { lock } from '../lib/lock.svelte'
   import Icon from './Icon.svelte'
   import MarkIcon from './MarkIcon.svelte'
   import { openDroppedFiles } from '../lib/archive.svelte'
@@ -207,6 +208,9 @@
         </select>
       {/if}
     </div>
+    {#if lock.state?.enabled}
+      <button class="btn icon-btn" onclick={() => window.doar.lockNow()} title={kbd(`${t('lock.lockNow')} (Ctrl+Shift+L)`)} aria-label={t('lock.lockNow')}><Icon name="lock" size={17} /></button>
+    {/if}
     <button class="btn icon-btn" onclick={() => openSettings()} title={kbd(`${t('toolbar.settings')} (Ctrl+,)`)} aria-label={t('toolbar.settings')}><Icon name="settings" size={17} /></button>
   </div>
   <UpdateBanner />

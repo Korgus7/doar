@@ -1,14 +1,12 @@
-# Doar 1.0.2
+# Doar 1.2.0
 
 Doar je bezplatný e-mailový program pre Windows v duchu Outlook Expressu: jednoduchý, rýchly, bez reklám a bez sledovania. Licencia MIT.
 
-## Novinky v 1.0.2
-- **Obrázky pri písaní:** vloženie zo schránky (Ctrl+V), pustením myšou alebo tlačidlom Vložiť obrázok. Veľké fotky sa samy zmenšia.
-- **Zmena veľkosti obrázka** v texte: úchyty v rohoch a rýchle veľkosti Malý / Stredný / Veľký / Pôvodná.
-- **Veľkosť obrázkov v prílohách:** Pôvodná, Veľké, Stredné alebo Malé – zmenšia sa pred odoslaním.
-- **AI – Napísať podľa pokynu:** napr. „napíš vianočný pozdrav kolegom“.
-- **O aplikácii:** odkaz na webovú stránku a GitHub.
-- **Aktualizácie:** fungujú aj keď je Doar priamo na disku (D:\Doar) a pripnutá ikona na paneli úloh spustí novú verziu.
+## Novinky v 1.2.0
+- **Hlavné heslo** (Nastavenia → Zabezpečenie): Doar sa otvorí až po zadaní hesla; uložené heslá kont, prihlásenia a kľúče sú ním navyše zašifrované. Voliteľne sa zamkne po nečinnosti, spolu s počítačom alebo ručne (Ctrl+Shift+L).
+- **Šifrovanie OpenPGP:** vlastný kľúč jedným kliknutím, tlačidlá Šifrovať a Podpísať pri písaní, čítanie zašifrovaných správ a overenie podpisu (kompatibilné s Thunderbirdom a GnuPG).
+- **Nová ikona:** modrá s bielou obálkou, výraznejšia na paneli úloh.
+- **Menej zaoblené rohy okien** vo Windows 11.
 
 ## Čo vie
 
@@ -66,13 +64,11 @@ Stránka: https://doar.sk · kontakt: info@doar.sk
 
 Doar is a free email program for Windows in the spirit of Outlook Express: simple, fast, no ads and no tracking. MIT license.
 
-## New in 1.0.2
-- **Pictures while writing:** paste (Ctrl+V), drag and drop or the Insert picture button. Large photos shrink automatically.
-- **Resize a picture** in the text: corner handles and quick sizes Small / Medium / Large / Original.
-- **Picture size for attachments:** Original, Large, Medium or Small – resized before sending.
-- **AI – Write from instruction:** e.g. “write a Christmas greeting to colleagues”.
-- **About:** link to the website and GitHub.
-- **Updates:** work even when Doar is directly on a drive (D:\Doar), and a pinned taskbar icon starts the new version.
+## New in 1.2.0
+- **Master password** (Settings → Security): Doar opens only after you enter it; saved account passwords, sign-ins and keys are additionally encrypted with it. Optionally locks after inactivity, together with the computer or manually (Ctrl+Shift+L).
+- **OpenPGP encryption:** your own key in one click, Encrypt and Sign buttons while writing, reading encrypted messages and verifying signatures (compatible with Thunderbird and GnuPG).
+- **New icon:** blue with a white envelope, easier to spot on the taskbar.
+- **Less rounded window corners** on Windows 11.
 
 ## Features
 

@@ -6,11 +6,13 @@ import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { SecretStore } from './secrets'
+import { MasterVault } from './master'
+import { smallCorners, stopCorners } from './corners'
 import { buildMenu, showAbout, showSupport, systemUiLocale, translate } from './menu'
 import { loadWindowState, trackWindowState } from './window-state'
 import { ensureShortcuts, recreateShortcuts } from './shortcuts'
 import { Updater } from './updater'
-import type { CoreToMain, MainToCore, UiLocale } from '../shared/ipc'
+import type { CoreToMain, LockState, MainToCore, UiLocale } from '../shared/ipc'
 import { incompletePath, isComposeMode, isDangerousFile, isUiLocale, OPEN_ATTACHMENTS_DIR, type ComposeMode, type PickedFile } from '../shared/ipc'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -31,6 +33,9 @@ app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess
 let core: UtilityProcess | null = null
 let mainWindow: BrowserWindow | null = null
 let secrets: SecretStore
+let vault: MasterVault
+/** Doar je zamknutý hlavným heslom (rozhranie ukazuje len zadanie hesla). */
+let locked = false
 let coreReady = false
 let uiLocale: UiLocale = 'sk'
 /** Všetky okná aplikácie (hlavné + okná správ) a tie, ktorých stránka je načítaná. */
@@ -123,7 +128,8 @@ function showNewMail(m: Extract<CoreToMain, { kind: 'newMail' }>): void {
   if (!Notification.isSupported() || (mainWindow?.isFocused() && mainWindow.isVisible())) return
   const t = (k: Parameters<typeof translate>[1], p?: Record<string, string | number>): string => translate(uiLocale, k, p)
   const title = m.count > 1 ? t('notify.titleMany', { n: m.count, account: m.accountEmail }) : t('notify.title', { account: m.accountEmail })
-  const body = m.from !== null ? `${m.from}\n${m.subject || t('list.noSubject')}` : t('notify.hidden')
+  // Zamknutý Doar neprezradí odosielateľa ani predmet.
+  const body = m.from !== null && !locked ? `${m.from}\n${m.subject || t('list.noSubject')}` : t('notify.hidden')
   const n = new Notification({ title, body, silent: false })
   n.on('click', () => {
     if (!mainWindow) return
@@ -374,6 +380,138 @@ function hardenSecurity(): void {
   })
 }
 
+/** Stav zámku pre rozhranie. */
+async function lockState(): Promise<LockState> {
+  const o = vault.options
+  return {
+    enabled: vault.enabled,
+    locked,
+    idleMinutes: o.idleMinutes,
+    lockWithSystem: o.lockWithSystem,
+    waitSeconds: vault.waitSeconds(),
+    secure: (await secrets.status()).available
+  }
+}
+
+function broadcastLock(): void {
+  void lockState().then((s) => {
+    for (const w of appWindows) if (!w.isDestroyed()) w.webContents.send('lock-state', s)
+  })
+}
+
+/**
+ * Zamknutie počas behu: rozhranie sa skryje za zadanie hesla, oznámenia sú bez obsahu.
+ * Pošta sa ďalej sťahuje a odosiela (jadro už heslá kont pozná) – zámok chráni pred pohľadom do Doaru.
+ */
+function lockApp(): void {
+  if (!vault.enabled || locked) return
+  locked = true
+  broadcastLock()
+}
+
+/** Kontrola nečinnosti (zamknúť po X minútach). */
+function watchIdle(): void {
+  setInterval(() => {
+    const min = vault.options.idleMinutes
+    if (!vault.enabled || locked || !min) return
+    if (powerMonitor.getSystemIdleTime() >= min * 60) lockApp()
+  }, 15_000).unref?.()
+  const withSystem = (): void => {
+    if (vault.options.lockWithSystem) lockApp()
+  }
+  powerMonitor.on('lock-screen', withSystem)
+  powerMonitor.on('suspend', withSystem)
+}
+
+function registerLockIpc(): void {
+  const fromApp = (e: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent): boolean => {
+    const w = BrowserWindow.fromWebContents(e.sender)
+    return !!w && appWindows.has(w)
+  }
+  const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: (e as { code?: string })?.code ?? (e instanceof Error ? e.message : 'ERROR') })
+  ipcMain.handle('lock-state', (e) => (fromApp(e) ? lockState() : null))
+  ipcMain.handle('lock-unlock', async (e, pw: unknown) => {
+    if (!fromApp(e) || typeof pw !== 'string') return { ok: false, waitSeconds: 0 }
+    if (!locked) return { ok: true, waitSeconds: 0 }
+    let ok = false
+    try {
+      ok = await vault.unlock(pw)
+    } catch {
+      ok = false
+    }
+    if (!ok) return { ok: false, waitSeconds: vault.waitSeconds() }
+    locked = false
+    // Zamknutý pri spustení: jadro (pošta, heslá) sa spustí až teraz.
+    if (!core) core = startCore()
+    broadcastLock()
+    return { ok: true, waitSeconds: 0 }
+  })
+  ipcMain.on('lock-now', (e) => {
+    if (fromApp(e)) lockApp()
+  })
+  ipcMain.handle('master-enable', async (e, pw: unknown) => {
+    if (!fromApp(e) || locked || typeof pw !== 'string') return { ok: false, error: 'INVALID' }
+    try {
+      if (!(await secrets.status()).available) return { ok: false, error: 'SECURE_STORAGE_UNAVAILABLE' }
+      if (!MasterVault.validPassword(pw)) return { ok: false, error: 'MASTER_TOO_SHORT' }
+      await vault.enable(pw)
+      try {
+        await secrets.reseal(true)
+      } catch (err) {
+        // Tajomstvá sa nepodarilo zapečatiť – hlavné heslo sa nezapne (súbor tajomstiev sa nezmenil).
+        vault.disable()
+        throw err
+      }
+      broadcastLock()
+      return { ok: true }
+    } catch (err) {
+      return fail(err)
+    }
+  })
+  ipcMain.handle('master-change', async (e, cur: unknown, next: unknown) => {
+    if (!fromApp(e) || locked || typeof cur !== 'string' || typeof next !== 'string') return { ok: false, error: 'INVALID' }
+    try {
+      await vault.change(cur, next)
+      return { ok: true }
+    } catch (err) {
+      return fail(err)
+    }
+  })
+  ipcMain.handle('master-disable', async (e, cur: unknown) => {
+    if (!fromApp(e) || locked || typeof cur !== 'string') return { ok: false, error: 'INVALID' }
+    try {
+      if (!(await vault.check(cur))) return { ok: false, error: 'MASTER_WRONG' }
+      await secrets.reseal(false)
+      vault.disable()
+      broadcastLock()
+      return { ok: true }
+    } catch (err) {
+      return fail(err)
+    }
+  })
+  ipcMain.handle('master-options', async (e, o: unknown) => {
+    if (fromApp(e) && !locked && vault.enabled && o && typeof o === 'object') vault.setOptions(o as { idleMinutes?: number; lockWithSystem?: boolean } as never)
+    const s = await lockState()
+    broadcastLock()
+    return s
+  })
+  // Zabudnuté heslo (potvrdené v rozhraní): zapečatené tajomstvá sú bez hesla nečitateľné – zmažú sa.
+  // Pošta, kontá a nastavenia ostanú; heslá kont treba zadať znova. Doar sa reštartuje.
+  ipcMain.on('master-reset', (e) => {
+    if (!fromApp(e) || !vault.enabled || !locked) return
+    void (async () => {
+      try {
+        await secrets.dropSealed()
+      } finally {
+        vault.reset()
+        quitting = true
+        app.relaunch()
+        app.exit(0)
+      }
+    })()
+  })
+}
+
 let quitting = false
 let updater: Updater | null = null
 
@@ -389,8 +527,14 @@ if (!gotLock) {
   })
 
   void app.whenReady().then(() => {
-    secrets = new SecretStore(join(app.getPath('userData'), 'secrets.json'))
+    vault = new MasterVault(join(app.getPath('userData'), 'master.json'))
+    locked = vault.enabled
+    secrets = new SecretStore(join(app.getPath('userData'), 'secrets.json'), vault)
+    registerLockIpc()
+    watchIdle()
     hardenSecurity()
+    // Rohy všetkých okien (aj O programe, náhľad PDF): 4 px namiesto 8 px Windows 11.
+    app.on('browser-window-created', (_e, w) => smallCorners(w))
     uiLocale = systemUiLocale()
     buildMenu(uiLocale, () => mainWindow, DEV_URL !== undefined)
     // Windows: oznámenia sa zobrazia pod menom aplikácie (nie „electron.app.Electron“).
@@ -717,7 +861,8 @@ if (!gotLock) {
       allowClose.add(w)
       w.close()
     })
-    core = startCore()
+    // So zapnutým hlavným heslom sa jadro spustí až po odomknutí (heslá kont sú dovtedy nečitateľné).
+    if (!locked) core = startCore()
     // Po prebudení počítača sa netreba spoliehať na odklad opakovania – pripojiť sa hneď.
     const reconnect = (): void => core?.postMessage({ kind: 'reconnect' } satisfies MainToCore)
     powerMonitor.on('resume', reconnect)
@@ -731,6 +876,7 @@ if (!gotLock) {
   app.on('before-quit', () => {
     quitting = true
     updater?.stop()
+    stopCorners()
     core?.kill()
   })
 

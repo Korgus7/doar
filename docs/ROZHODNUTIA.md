@@ -500,9 +500,39 @@ Pri presune schránky milan@cami.sk sa ukázalo, že synchronizácia zmaže lok�
 - Pri synchronizácii: naša značka na serveri → prevezme sa; značka, ktorá na serveri bola a zmizla → stav sa zruší; server bez značiek → lokálny stav ostáva. Kým zmena čaká na odoslanie, server ju neprepíše.
 - Konverzácia v zozname ukazuje najnaliehavejší stav zo svojich správ; nastavenie stavu platí pre celú konverzáciu (ako „prečítané“). Stav ide aj do zálohy/exportu a pri presune či kópii medzi kontami.
 
+## Inverzná ikona (2026-12-08)
+
+- Modrá dlaždica (#2f80ff) s bielou obálkou namiesto bielej dlaždice s modrou obálkou – rovnaké tvary, na paneli úloh výraznejšia a na tmavom paneli nepôsobí ako biely štvorec. `icon.ico`: 16–32 px zo `icon-small.svg`, 48–256 px z `icon.svg`; obrázky pre Microsoft Store (`build/appx`) z tých istých zdrojov.
+
+## Rohy okien 4 px (2026-12-08)
+
+- Windows 11 zaobľuje okná na 8 px; Doar má vo vnútri rohy 3 px. Windows dovolí len 8 px, 4 px alebo ostré – zvolené 4 px (`DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUNDSMALL`).
+- Electron to pre okná s bežným rámom nevie a Doar nemá natívne moduly: jeden skrytý PowerShell (`src/main/corners.ts`), spustený pri prvom okne, dostáva na vstupe len čísla okien a volá `DwmSetWindowAttribute`. Na Windows 10 bez účinku; chyba aplikáciu neovplyvní.
+
+## Hlavné heslo (2026-12-08)
+
+- Podnet od používateľa. Voliteľné (Nastavenia → Zabezpečenie), predvolene vypnuté.
+- Z hesla sa cez scrypt (N=2^16, r=8, p=1) odvodí kľúč, ktorý zabalí náhodný 256-bitový dátový kľúč (AES-256-GCM). Súbor `master.json` v dátovom priečinku obsahuje len soľ, parametre a zabalený kľúč – nikdy heslo.
+- Tajomstvá (heslá kont, tokeny, kľúč AI, súkromné kľúče OpenPGP) sa dátovým kľúčom zapečatia ešte pred šifrovaním systému (DPAPI). Pri zapnutí/vypnutí sa všetky prešifrujú; zmena hesla len znova zabalí dátový kľúč.
+- Pri spustení sa jadro (pošta, synchronizácia) spustí až po odomknutí. Každé okno je za `LockGate` – obsah sa vytvorí až po prvom odomknutí, pri ďalšom zamknutí sa len skryje (rozpísaná správa sa nestratí).
+- Zamykanie počas behu: voliteľne po nečinnosti počítača (5/15/30/60 min), spolu s počítačom (Win+L, spánok) a ručne (tlačidlo zámku v hornej lište, Súbor → Zamknúť Doar, Ctrl+Shift+L). Zamknutý Doar ďalej prijíma a odosiela poštu (jadro heslá kont už pozná); oznámenia sú bez odosielateľa a predmetu. Je to ochrana pred pohľadom do Doaru, nie odpojenie.
+- Po 3 zlých pokusoch sa čaká 5 s, potom 10, 20… najviac 60 s.
+- Zabudnuté heslo: obnoviť sa nedá. „Vynulovať“ zmaže zapečatené tajomstvá a `master.json` a reštartuje Doar; pošta, kontá, adresár a nastavenia ostanú, heslá kont treba zadať znova, vlastné kľúče OpenPGP bez zálohy sú preč.
+- Bez šifrovaného úložiska systému (Linux bez kľúčenky) sa hlavné heslo zapnúť nedá.
+
+## OpenPGP (2026-12-08)
+
+- Podnet od používateľa. Knižnica openpgp.js (LGPL-3.0-or-later, používa ju aj Proton Mail); balí sa ako samostatný modul v `node_modules` (nie zlúčená do nášho kódu), takže licencia MIT projektu ostáva.
+- Kľúčenka: verejné kľúče v tabuľke `pgp_keys` (migrácia 023), súkromná časť vlastného kľúča v šifrovanom úložisku tajomstiev (`pgp:<odtlačok>:secret`) – odomknutá, chránená DPAPI a voliteľne hlavným heslom. Nový kľúč: ECC Curve25519 (v4, kompatibilný s Thunderbirdom a GnuPG), bez obmedzenia platnosti. Import zo súboru alebo textu (zamknutý súkromný kľúč sa odomkne heslom kľúča), z prílohy správy len verejné kľúče. Záloha súkromného kľúča sa šifruje heslom zálohy.
+- Odosielanie: PGP/MIME (RFC 3156). Podpis = `multipart/signed` (oddelený podpis nad kanonickou časťou), šifrovanie = `multipart/encrypted` s podpisom vo vnútri. Šifruje sa aj pre odosielateľa, aby sa dala prečítať kópia v Odoslaných. Predmet a adresáti zostávajú viditeľní (chránené hlavičky zatiaľ nie). Chýbajúci kľúč adresáta = zrozumiteľná chyba ešte pred zaradením do fronty, nič sa neodošle nezašifrované.
+- Voliteľne sa k podpísanej/zašifrovanej správe prikladá vlastný verejný kľúč (`OpenPGP_0x….asc`, predvolene zapnuté), aby adresát mohol odpovedať zašifrovane. Podpisovanie nových správ je predvolene vypnuté.
+- Koncept správy so šifrovaním sa na server nahrá zašifrovaný vlastným kľúčom. Lokálna kópia konceptu je v databáze ako doteraz.
+- Čítanie: PGP/MIME aj staršie inline PGP. Rozšifrovaný obsah žije len v pamäti pri zobrazení – originál `.eml` sa nemení a obsah zašifrovanej správy sa nedostane do fulltextu. Chránený predmet (Thunderbird ukazuje „...“) sa zobrazí z vnútra; časť „legacy display“ sa skryje. Stav (zašifrované, podpis platný / neplatný / neznámy kľúč, kľúč inej adresy) ukazuje pruh nad správou.
+- Odpoveď na zašifrovanú správu sa predvolene šifruje. Zašifrovaná správa sa AI neposiela (ani „lokálnemu“ serveru – jeho adresa môže byť kdekoľvek).
+
 ## Licencie závislostí (overené 2026-10-21 cez `npm view`)
 
-Všetky sú kompatibilné s MIT.
+Všetky sú kompatibilné s MIT (openpgp.js pod LGPL ako samostatný, nemenený modul).
 
 | Balík | Verzia | Licencia | Použitie |
 |-------|--------|----------|----------|
@@ -515,6 +545,8 @@ Všetky sú kompatibilné s MIT.
 | @tanstack/svelte-virtual | 3.13.47 | MIT | virtualizovaný zoznam správ |
 | @tiptap/core, @tiptap/starter-kit, @tiptap/pm | 3.31.4 (pevná verzia) | MIT | editor formátovaného textu (0.2f); závislosti ProseMirror, linkifyjs a pod. – MIT (overené 2026-10-22) |
 | sanitize-html | 2.18.1 | MIT | sanitizácia HTML pošty |
+| openpgp | 6.3.3 | LGPL-3.0-or-later | šifrovanie a podpis OpenPGP (overené 2026-12-08) |
+| eckey-utils | 0.7.x | ISC | závislosť openpgp |
 | pst-extractor | 1.12.0 (pevná verzia) | MIT | čítanie súborov Outlooku .pst/.ost (import, 0.7); ukážkové súbory balíka (~46 MB) sa do aplikácie nebalia |
 | long, uuid-parse | 5.3.2, 1.1.0 | Apache-2.0, MIT | závislosti pst-extractor (overené 2026-10-26) |
 | dompurify | 3.4.17 | MPL-2.0 OR Apache-2.0 | záložná sanitizácia (použijeme pod Apache-2.0) |

@@ -4,7 +4,9 @@ import type { MailStore } from './store/mailstore'
 import type { SyncManager } from './sync/manager'
 import { readFileSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
-import type { Address, ComposeMode, ComposePrefill, ComposeSendInput, CoreEvents, EventChannel } from '../shared/ipc'
+import type { Address, ComposeMode, ComposePgp, ComposePrefill, ComposeSendInput, CoreEvents, EventChannel } from '../shared/ipc'
+import type { PgpService } from './pgp/service'
+import { getSettings } from './settings'
 import { MAX_ATTACHMENTS_BYTES, isArchiveId } from '../shared/ipc'
 import type { ArchiveManager } from './archive/archive'
 import { composeMessage, forwardSubject, parseAddressList, replySource, replySubject } from './mail/compose'
@@ -27,6 +29,25 @@ export interface Ctx {
   /** Lokálne archívy (odpoveď alebo preposlanie správy z archívu). */
   archives?: ArchiveManager
   emit<E extends EventChannel>(ch: E, data: CoreEvents[E]): void
+  /** OpenPGP (šifrovanie a podpis pri odosielaní). */
+  pgp?: PgpService
+}
+
+/** Predvolené voľby OpenPGP pre novú správu z konta (podpis podľa nastavení, ak má konto vlastný kľúč). */
+export function defaultPgp(ctx: Ctx, accountId: number, encrypt = false): ComposePgp | null {
+  if (!ctx.pgp) return null
+  const acc = account(ctx.db, accountId)
+  const own = acc ? ctx.pgp.check(acc.email, []).ownKey : false
+  const s = getSettings(ctx.db)
+  return { encrypt: encrypt && own, sign: own && (s.pgpSignByDefault || encrypt), attachKey: own && s.pgpAttachKey }
+}
+
+/** Voľby OpenPGP z rozhrania (len booleovské hodnoty). */
+export function cleanPgp(v: unknown): ComposePgp | null {
+  if (!v || typeof v !== 'object') return null
+  const o = v as Record<string, unknown>
+  const r: ComposePgp = { encrypt: o['encrypt'] === true, sign: o['sign'] === true, attachKey: o['attachKey'] === true }
+  return r.encrypt || r.sign || r.attachKey ? r : null
 }
 
 interface AccountInfo {
@@ -72,7 +93,7 @@ export async function prepareCompose(ctx: Ctx, mode: ComposeMode, messageId?: nu
   if (mode === 'new' || !messageId) {
     const first = ctx.db.prepare('SELECT id FROM accounts ORDER BY local_only, sort_order, id LIMIT 1').get() as { id: number } | undefined
     if (!first) throw err('NO_ACCOUNT', 'Najprv pridajte konto')
-    return { accountId: first.id, to: [], cc: [], subject: '', draft: null, quote: null, forward: null, attachments: [], replyToMessage: null, draftId: null }
+    return { accountId: first.id, to: [], cc: [], subject: '', draft: null, quote: null, forward: null, attachments: [], replyToMessage: null, draftId: null, pgp: defaultPgp(ctx, first.id) }
   }
   if (mode === 'draft') return prepareDraft(ctx, messageId)
   const orig = await originalRaw(ctx, messageId)
@@ -92,7 +113,8 @@ export async function prepareCompose(ctx: Ctx, mode: ComposeMode, messageId?: nu
       forward: { from: src.from, to: src.to, cc: src.cc, date: src.date ?? internalDate, subject: src.subject, text: src.text },
       attachments: atts.map((a, index) => ({ source: { kind: 'message' as const, messageId, index }, filename: a.filename, size: a.content.length })),
       replyToMessage: null,
-      draftId: null
+      draftId: null,
+      pgp: defaultPgp(ctx, accountId, src.encrypted)
     }
   }
   const own = new Set((ctx.db.prepare('SELECT lower(email) AS e FROM accounts').all() as { e: string }[]).map((r) => r.e))
@@ -120,7 +142,9 @@ export async function prepareCompose(ctx: Ctx, mode: ComposeMode, messageId?: nu
     forward: null,
     attachments: [],
     replyToMessage: messageId,
-    draftId: null
+    draftId: null,
+    // Odpoveď na zašifrovanú správu sa predvolene šifruje tiež.
+    pgp: defaultPgp(ctx, accountId, src.encrypted)
   }
 }
 
@@ -159,7 +183,19 @@ export async function sendCompose(ctx: Ctx, input: ComposeSendInput, opts: { rem
     if (t > Date.now() + 30_000) sendAt = new Date(t)
   }
 
+  const pgp = cleanPgp(input.pgp)
+  if (pgp && (pgp.encrypt || pgp.sign) && !ctx.pgp) throw err('PGP_UNAVAILABLE', 'OpenPGP nie je dostupné')
+  if (pgp?.encrypt && ctx.pgp) {
+    // Kontrola ešte pred zložením správy: chýbajúce kľúče = zrozumiteľná chyba, nič sa nezaradí.
+    const c = ctx.pgp.check(acc.email, recipients.map((a) => a.address))
+    if (c.missing.length) throw err('PGP_MISSING_KEYS', `Chýba verejný kľúč: ${c.missing.join(', ')}`, { missing: c.missing })
+  }
+  if ((pgp?.encrypt || pgp?.sign) && ctx.pgp && !ctx.pgp.check(acc.email, []).ownKey) throw err('PGP_NO_OWN_KEY', 'Konto nemá vlastný kľúč OpenPGP')
   const attachments = await resolveAttachments(ctx, input.attachments)
+  // Vlastný verejný kľúč ako príloha – adresát môže odpovedať zašifrovane.
+  // Len k podpísanej/zašifrovanej správe – bežnému adresátovi by súbor .asc bol na nič.
+  const keyAtt = pgp?.attachKey && (pgp.sign || pgp.encrypt) && ctx.pgp ? ctx.pgp.ownPublicAttachment(acc.email) : null
+  if (keyAtt) attachments.push(keyAtt)
   // Formátovaná správa: HTML sa prečistí, textová alternatíva vznikne z neho (nie z rozhrania).
   const html = typeof input.html === 'string' && input.html.trim() ? input.html : null
   // Adresáti sa zapamätajú pre našepkávanie a adresár (nie pri odhlásení z odberu).
@@ -167,7 +203,7 @@ export async function sendCompose(ctx: Ctx, input: ComposeSendInput, opts: { rem
 
   // Logo v podpise a iné vložené obrázky → prílohy s Content-ID.
   const inlined = html ? inlineImages(outgoingHtml(html), acc.email.split('@')[1]) : null
-  const { raw, messageId } = await composeMessage({
+  const composed = await composeMessage({
     from: { name: acc.display_name, address: acc.email },
     to: to.valid,
     cc: cc.valid,
@@ -180,6 +216,11 @@ export async function sendCompose(ctx: Ctx, input: ComposeSendInput, opts: { rem
     attachments: [...attachments, ...(inlined?.images ?? [])],
     ...(sendAt ? { date: sendAt } : {})
   })
+  const { messageId } = composed
+  let raw = composed.raw
+  if ((pgp?.encrypt || pgp?.sign) && ctx.pgp) {
+    raw = await ctx.pgp.protect(raw, { encrypt: pgp.encrypt, sign: pgp.sign, from: acc.email, recipients: recipients.map((a) => a.address) })
+  }
   const sha = ctx.blobs.put(raw)
   const outboxId = ctx.store.addOutbox({
     accountId: acc.id,

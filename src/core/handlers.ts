@@ -9,6 +9,8 @@ import type { ExportManager } from './export/manager'
 import type { ImportManager } from './import/manager'
 import type { ArchiveManager } from './archive/archive'
 import { buildView } from './view'
+import type { PgpService } from './pgp/service'
+import { attachmentOf } from './attachments'
 import { discover } from './providers/discover'
 import { testConnection } from './mail/connection-test'
 import { testGraph } from './graph/test'
@@ -60,6 +62,8 @@ export interface CoreContext {
   oauth?: OAuthService
   /** Synchronizácia adresára (v testoch sa dá nahradiť). */
   contactSync?: ContactSync
+  /** OpenPGP – kľúčenka, šifrovanie a podpis. */
+  pgp?: PgpService
 }
 
 export type Handlers = {
@@ -125,6 +129,10 @@ export function createHandlers(ctx: CoreContext): Handlers {
     fetch: ctx.aiFetch,
     getMessage: (id, opts) => Promise.resolve(handlers['messages.get']({ id, showRemote: opts?.showRemote === true }))
   })
+  const pgp = (): PgpService => {
+    if (!ctx.pgp) throw err('PGP_UNAVAILABLE', 'OpenPGP nie je dostupné')
+    return ctx.pgp
+  }
   const handlers: Handlers = {
     'app.info': async () => ({
       version: ctx.appVersion,
@@ -499,6 +507,49 @@ export function createHandlers(ctx: CoreContext): Handlers {
     'ai.run': (data) => ai.run(data),
     'ai.cancel': (data) => ai.cancel(data?.requestId),
 
+    'pgp.keys': () => pgp().list(),
+    'pgp.generate': async (data) => {
+      const k = await pgp().generate(str(data?.name, 200), str(data?.email, 320))
+      ctx.emit('pgp.changed', null)
+      return k
+    },
+    'pgp.import': async (data) => {
+      let input: Buffer | string
+      if (typeof data?.path === 'string' && data.path) {
+        const path = await ctx.files.require(str(data.path, 4096), 'read')
+        const st = await stat(path)
+        if (st.size > 5 * 1024 * 1024) throw err('PGP_NO_KEYS', 'Súbor je príliš veľký na kľúč')
+        input = await readFile(path)
+      } else input = str(data?.text, 2_000_000)
+      const r = await pgp().import(input, typeof data?.passphrase === 'string' ? data.passphrase.slice(0, 1000) : undefined)
+      if (r.imported.length) ctx.emit('pgp.changed', null)
+      return r
+    },
+    'pgp.importAttachment': async (data) => {
+      const a = await attachmentOf(ctx, Number(data?.messageId), Number(data?.index))
+      if (a.content.length > 5 * 1024 * 1024) throw err('PGP_NO_KEYS', 'Príloha je príliš veľká na kľúč')
+      // Z prílohy len verejné kľúče – súkromný kľúč od niekoho iného nemá v kľúčenke čo hľadať.
+      const r = await pgp().import(a.content, undefined, { publicOnly: true })
+      if (r.imported.length) ctx.emit('pgp.changed', null)
+      return r
+    },
+    'pgp.armored': (data) => ({ armored: pgp().armored(str(data?.fingerprint, 100)) }),
+    'pgp.export': async (data) => {
+      const path = await ctx.files.require(str(data?.path, 4096), 'write')
+      const fpr = str(data?.fingerprint, 100)
+      const text = data?.secret ? await pgp().exportSecret(fpr, typeof data.passphrase === 'string' ? data.passphrase : '') : pgp().armored(fpr)
+      writeFileAtomic(path, Buffer.from(text, 'utf8'))
+    },
+    'pgp.delete': async (data) => {
+      await pgp().delete(str(data?.fingerprint, 100))
+      ctx.emit('pgp.changed', null)
+    },
+    'pgp.check': (data) => {
+      const acc = getAccount(ctx.db, Number(data?.accountId))
+      const emails = Array.isArray(data?.emails) ? data.emails.slice(0, 500).map((e) => str(e, 320)) : []
+      return pgp().check(acc.email, emails)
+    },
+
     'oauth.available': () => oauth.available(),
     'oauth.start': (data) => {
       if (data?.provider !== 'microsoft' && data?.provider !== 'google') throw err('OAUTH_NOT_CONFIGURED', 'Neznámy poskytovateľ')
@@ -525,3 +576,4 @@ export function createHandlers(ctx: CoreContext): Handlers {
   }
   return handlers
 }
+

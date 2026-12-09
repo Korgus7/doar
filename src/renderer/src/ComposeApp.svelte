@@ -87,6 +87,35 @@
 
   let accounts = $state<AccountSummary[]>([])
   let accountId = $state<number | null>(null)
+  /** OpenPGP: zašifrovať / podpísať túto správu; kontrola kľúčov adresátov. */
+  let pgpEncrypt = $state(false)
+  let pgpSign = $state(false)
+  let pgpAttachKey = $state(false)
+  let pgpCheck = $state<{ missing: string[]; ownKey: boolean } | null>(null)
+  let pgpTimer: ReturnType<typeof setTimeout> | null = null
+  const recipientEmails = (): string[] => [...`${to},${cc},${bcc}`.matchAll(/[^\s<>,;"']+@[^\s<>,;"']+/g)].map((m) => m[0].toLowerCase())
+  $effect(() => {
+    const id = accountId
+    const emails = recipientEmails()
+    if (id === null || !ready) return
+    if (pgpTimer) clearTimeout(pgpTimer)
+    pgpTimer = setTimeout(() => {
+      void window.doar.invoke('pgp.check', { accountId: id, emails }).then(
+        (r) => {
+          pgpCheck = r
+          // Konto bez vlastného kľúča nemôže podpisovať ani šifrovať.
+          if (!r.ownKey) pgpEncrypt = pgpSign = false
+        },
+        () => (pgpCheck = null)
+      )
+    }, 300)
+  })
+  function toggleEncrypt(): void {
+    pgpEncrypt = !pgpEncrypt
+    // Zašifrovaná správa sa aj podpíše (adresát vie, že je naozaj od vás).
+    if (pgpEncrypt) pgpSign = true
+  }
+  const pgpOptions = (): { encrypt: boolean; sign: boolean; attachKey: boolean } => ({ encrypt: pgpEncrypt, sign: pgpSign, attachKey: pgpAttachKey })
   let to = $state('')
   let cc = $state('')
   let bcc = $state('')
@@ -285,7 +314,7 @@
   let toEl: HTMLInputElement | undefined = $state()
 
   const fmt = (list: Address[]): string => list.map((a) => (a.name ? `${a.name.replace(/[",<>]/g, '')} <${a.address}>` : a.address)).join(', ')
-  const snapshot = (): string => JSON.stringify([accountId, to, cc, bcc, subject, format, format === 'html' ? html : body, attachments.map((a) => a.key)])
+  const snapshot = (): string => JSON.stringify([accountId, to, cc, bcc, subject, format, format === 'html' ? html : body, attachments.map((a) => a.key), pgpEncrypt, pgpSign])
   const totalSize = $derived(attachments.reduce((s, a) => s + a.size, 0))
   /** Je niečo, čo ešte nie je uložené v koncepte? */
   const unsaved = (): boolean => ready && snapshot() !== savedSnap
@@ -396,6 +425,9 @@
           body = pre.draft ? pre.draft.text : sigBlockText(sig) + (pre.quote ? quoteText(pre.quote) : pre.forward ? forwardText(pre.forward) : '')
         }
         replyToMessage = pre.replyToMessage
+        pgpEncrypt = pre.pgp?.encrypt ?? false
+        pgpSign = pre.pgp?.sign ?? false
+        pgpAttachKey = pre.pgp?.attachKey ?? false
         attachments = pre.attachments.map((a, i) => ({ key: `pre:${i}`, name: a.filename, size: a.size, source: a.source }))
         if (pre.draftId !== null) {
           draftId = pre.draftId
@@ -459,7 +491,8 @@
           html: format === 'html' ? html : null,
           replyToMessage,
           attachments: attachments.map((a) => ({ ...a.source })),
-          flush
+          flush,
+          pgp: pgpOptions()
         })
         if (draftId === null) void window.doar.claimDraft(r.draftId)
         draftId = r.draftId
@@ -521,6 +554,7 @@
   function errText(e: unknown): string {
     const err = e as { code?: string; message?: string }
     if (err.code === 'ATTACHMENT_MISSING') return t('errors.ATTACHMENT_MISSING', { name: (err.message ?? '').split(': ').slice(1).join(': ') })
+    if (err.code === 'PGP_MISSING_KEYS') return t('errors.PGP_MISSING_KEYS', { list: (err.message ?? '').split(': ').slice(1).join(': ') })
     if (err.code === 'INVALID_RECIPIENTS') return t('errors.INVALID_RECIPIENTS', { list: (err.message ?? '').split(': ').slice(1).join(': ') })
     const key = `errors.${err.code}` as MessageKey
     return t(key) !== key ? t(key) : t('errors.generic', { message: err.message ?? String(e) })
@@ -539,6 +573,10 @@
       return
     }
     if (!subject.trim() && !confirm(t('compose.noSubject'))) return
+    if (pgpEncrypt && pgpCheck?.missing.length) {
+      error = t('errors.PGP_MISSING_KEYS', { list: pgpCheck.missing.join(', ') })
+      return
+    }
     sending = true
     if (saveTimer) clearTimeout(saveTimer)
     while (saving) await saving
@@ -555,7 +593,8 @@
         // Proxy zo stavu Svelte sa cez MessagePort neprenesie – posielame obyčajné objekty.
         attachments: attachments.map((a) => ({ ...a.source })),
         draftId,
-        sendAt
+        sendAt,
+        pgp: pgpOptions()
       })
       closing = true
       // Správa je vo fronte – odošle sa hneď alebo hneď po obnovení spojenia. Okno môžeme zavrieť.
@@ -616,6 +655,10 @@
       <button class="btn" class:on={aiOpen} aria-pressed={aiOpen} onclick={() => (aiOpen = !aiOpen)} disabled={sending || !ready} title={t('ai.compose.buttonTitle')}><Icon name="ai" size={15} />{t('ai.compose.button')}</button>
     {/if}
     <button class="btn" class:on={templatesOpen} aria-pressed={templatesOpen} onclick={() => (templatesOpen = !templatesOpen)} disabled={sending || !ready} title={t('templates.buttonTitle')}>{t('templates.button')}</button>
+    {#if pgpCheck?.ownKey}
+      <button class="btn" class:on={pgpEncrypt} aria-pressed={pgpEncrypt} onclick={toggleEncrypt} disabled={sending || !ready} title={t('pgp.compose.encryptTitle')}><Icon name="lock" size={15} />{t('pgp.compose.encrypt')}</button>
+      <button class="btn" class:on={pgpSign} aria-pressed={pgpSign} onclick={() => (pgpSign = !pgpSign)} disabled={sending || !ready || pgpEncrypt} title={t('pgp.compose.signTitle')}><Icon name="signed" size={15} />{t('pgp.compose.sign')}</button>
+    {/if}
     <button class="btn" onclick={discard} disabled={sending || !ready} title={t('compose.discardTitle')}>🗑 {t('compose.discardBtn')}</button>
     <span class="status" class:warn={saveFailed} role="status">
       {#if saveFailed}{t('compose.draftFailed')}{:else if savedAt && savedOffline}{t('compose.draftSavedLocal', { time: timeOnly(savedAt) })}{:else if savedAt}{t('compose.draftSaved', { time: timeOnly(savedAt) })}{:else}{t('compose.plainOnly')}{/if}
@@ -654,6 +697,17 @@
       <span>{t('compose.subject')}</span>
       <input bind:value={subject} type="text" dir="auto" disabled={sending} />
     </label>
+    {#if pgpEncrypt && pgpCheck?.missing.length}
+      <div class="row">
+        <span></span>
+        <p class="pgp-missing" role="alert">🔒 {t('pgp.compose.missing', { list: pgpCheck.missing.join(', ') })}</p>
+      </div>
+    {:else if pgpEncrypt}
+      <div class="row">
+        <span></span>
+        <p class="pgp-note">🔒 {t('pgp.compose.subjectVisible')}</p>
+      </div>
+    {/if}
     {#if signaturesOf(accountId).length}
       <label class="row">
         <span>{t('signature.label')}</span>
@@ -942,5 +996,16 @@
     padding: 0.6rem 1rem;
     background: color-mix(in srgb, var(--danger) 12%, transparent);
     border-top: 2px solid var(--danger);
+  }
+  .pgp-missing,
+  .pgp-note {
+    margin: 0;
+    font-size: 0.85em;
+  }
+  .pgp-missing {
+    color: var(--danger);
+  }
+  .pgp-note {
+    color: var(--text-muted);
   }
 </style>

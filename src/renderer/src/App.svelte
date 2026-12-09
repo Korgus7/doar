@@ -76,6 +76,7 @@
         else if (action === 'restore' && mail.accounts.length) ((restore.kind = 'restore'), (restore.open = true))
         else if (action === 'open-archive') void openArchive()
         else if (action === 'check-updates') checkUpdates()
+        else if (action === 'lock') window.doar.lockNow()
         else if (action.startsWith('locale:') && isUiLocale(action.slice(7))) setLocale(action.slice(7) as Locale)
         else if (action === 'settings') openSettings({ tab: mail.accounts.length ? 'accounts' : 'general' })
         else if (action.startsWith('open-message:')) {

@@ -12,6 +12,7 @@
   import ColorPicker from './ColorPicker.svelte'
   import SignaturesEditor from './SignaturesEditor.svelte'
   import AiSettings from './AiSettings.svelte'
+  import SecuritySettings from './SecuritySettings.svelte'
   import { oauthProviderName, oauthSignIn } from '../lib/oauth.svelte'
   import { setTheme, themeChoice, type ThemeChoice } from '../lib/theme'
   import { backup } from '../lib/backup.svelte'
@@ -205,7 +206,7 @@
   function tabKey(e: KeyboardEvent): void {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
     e.preventDefault()
-    const tabs = ['accounts', 'general', 'rules', 'ai', 'backup', 'about'] as const
+    const tabs = ['accounts', 'general', 'rules', 'ai', 'security', 'backup', 'about'] as const
     settingsUi.tab = tabs[(tabs.indexOf(settingsUi.tab) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]!
     void tick().then(() => dialogEl?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus())
   }
@@ -231,6 +232,7 @@
           <button role="tab" aria-selected={settingsUi.tab === 'general'} tabindex={settingsUi.tab === 'general' ? 0 : -1} onclick={() => (settingsUi.tab = 'general')} onkeydown={tabKey}>{t('settings.tabGeneral')}</button>
           <button role="tab" aria-selected={settingsUi.tab === 'rules'} tabindex={settingsUi.tab === 'rules' ? 0 : -1} onclick={() => (settingsUi.tab = 'rules')} onkeydown={tabKey}>{t('settings.tabRules')}</button>
           <button role="tab" aria-selected={settingsUi.tab === 'ai'} tabindex={settingsUi.tab === 'ai' ? 0 : -1} onclick={() => (settingsUi.tab = 'ai')} onkeydown={tabKey}>{t('settings.tabAi')}</button>
+          <button role="tab" aria-selected={settingsUi.tab === 'security'} tabindex={settingsUi.tab === 'security' ? 0 : -1} onclick={() => (settingsUi.tab = 'security')} onkeydown={tabKey}>{t('settings.tabSecurity')}</button>
           <button role="tab" aria-selected={settingsUi.tab === 'backup'} tabindex={settingsUi.tab === 'backup' ? 0 : -1} onclick={() => (settingsUi.tab = 'backup')} onkeydown={tabKey}>{t('settings.tabBackup')}</button>
           <button role="tab" aria-selected={settingsUi.tab === 'about'} tabindex={settingsUi.tab === 'about' ? 0 : -1} onclick={() => (settingsUi.tab = 'about')} onkeydown={tabKey}>{t('settings.tabAbout')}</button>
         </div>
@@ -374,6 +376,10 @@
       {:else if settingsUi.tab === 'ai'}
         <div class="general" role="tabpanel">
           <AiSettings />
+        </div>
+      {:else if settingsUi.tab === 'security'}
+        <div class="general" role="tabpanel">
+          <SecuritySettings />
         </div>
       {:else if settingsUi.tab === 'rules'}
         <div class="general" role="tabpanel">

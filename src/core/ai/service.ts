@@ -155,9 +155,10 @@ export class AiService {
     return { models }
   }
 
-  private async email(id: unknown): Promise<EmailForAi> {
+  private async email(id: unknown, provider: string): Promise<EmailForAi> {
     if (!Number.isInteger(id) || id === 0) throw aiError('AI_NO_MESSAGE', 'Chýba správa')
     const v = await this.deps.getMessage(id as number)
+    noEncryptedToCloud(v, provider)
     return { subject: v.subject, from: addr(v.from), to: addr([...v.to, ...v.cc]), date: v.date, text: v.text }
   }
 
@@ -191,10 +192,11 @@ export class AiService {
       if (input.task === 'translate') {
         if (!Number.isInteger(input.messageId) || input.messageId === 0) throw aiError('AI_NO_MESSAGE', 'Chýba správa')
         const v = await this.deps.getMessage(input.messageId!, { showRemote: input.showRemote === true })
+        noEncryptedToCloud(v, st.provider)
         seg = segmentHtml(v.html ?? '')
         prompt = buildTranslatePrompt(input.targetLang, v.subject, seg.segments.map((x) => x.text))
       } else {
-        const email = input.task === 'rewrite' || input.task === 'write' ? null : await this.email(input.messageId)
+        const email = input.task === 'rewrite' || input.task === 'write' ? null : await this.email(input.messageId, st.provider)
         prompt = buildPrompt(input, email)
       }
       truncated = prompt.truncated
@@ -230,4 +232,12 @@ export class AiService {
   cancel(requestId: unknown): void {
     if (typeof requestId === 'string') this.running.get(requestId)?.abort()
   }
+}
+
+/**
+ * Zašifrovaná správa (OpenPGP) sa AI neposiela – odosielateľ ju chcel mať len pre adresáta.
+ * (Ani „lokálnemu“ serveru: jeho adresa môže byť kdekoľvek na internete.)
+ */
+function noEncryptedToCloud(v: { pgp?: { encrypted: boolean } | null }, _provider: string): void {
+  if (v.pgp?.encrypted) throw aiError('AI_ENCRYPTED', 'Zašifrovaná správa sa na AI neposiela')
 }

@@ -1,7 +1,7 @@
 {
   "name": "doar",
   "productName": "Doar",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Jednoduchý e-mailový klient pre desktop (IMAP/SMTP) so zálohou do mbox.",
   "license": "MIT",
   "author": "Milan Caputa <info@doar.sk>",
@@ -34,6 +34,7 @@
     "imapflow": "^2.5.9",
     "mailparser": "^3.10.0",
     "nodemailer": "^10.1.7",
+    "openpgp": "^6.3.3",
     "pst-extractor": "1.12.0",
     "sanitize-html": "^2.18.1"
   },

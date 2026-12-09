@@ -1,8 +1,7 @@
 import MailComposer from 'nodemailer/lib/mail-composer'
 import addressparser from 'nodemailer/lib/addressparser'
 import { randomUUID } from 'node:crypto'
-import { simpleParser } from 'mailparser'
-import { htmlToPlain } from './parse'
+import { htmlToPlain, parseOpen } from './parse'
 import type { Address } from '../../shared/ipc'
 
 /** Rozparsuje zoznam adries zadaný používateľom („Ján <jan@x.sk>, eva@y.sk“). Neplatné vráti zvlášť. */
@@ -103,10 +102,13 @@ export interface ReplySource {
   text: string
   /** HTML pôvodnej správy (ak ho má) – na otvorenie konceptu z iného programu. */
   html: string | null
+  /** Pôvodná správa bola zašifrovaná (OpenPGP) – odpoveď sa predvolene šifruje tiež. */
+  encrypted: boolean
 }
 
 export async function replySource(raw: Buffer): Promise<ReplySource> {
-  const p = await simpleParser(raw, { skipHtmlToText: false, skipImageLinks: true, skipTextLinks: true, skipTextToHtml: true })
+  // Zašifrovaná správa sa na citáciu rozšifruje (len v pamäti).
+  const { p, pgp } = await parseOpen(raw)
   const addrs = (a: typeof p.from | typeof p.to): Address[] => {
     const list = !a ? [] : Array.isArray(a) ? a : [a]
     return list.flatMap((o) => o.value.filter((v) => v.address).map((v) => ({ name: v.name ?? '', address: v.address! })))
@@ -125,7 +127,8 @@ export async function replySource(raw: Buffer): Promise<ReplySource> {
     date: p.date ? p.date.toISOString() : null,
     // Správa len v HTML: text na citáciu si odvodíme sami (rovnako ako náhľad v zozname).
     html: typeof p.html === 'string' && p.html.trim() ? p.html : null,
-    text: (typeof p.text === 'string' && p.text.trim() ? p.text : typeof p.html === 'string' ? htmlToPlain(p.html) : '').replace(/\r\n/g, '\n')
+    text: (typeof p.text === 'string' && p.text.trim() ? p.text : typeof p.html === 'string' ? htmlToPlain(p.html) : '').replace(/\r\n/g, '\n'),
+    encrypted: !!pgp?.encrypted
   }
 }
 

@@ -10,6 +10,7 @@
   import { isDraft } from '../lib/actions.svelte'
   import { printDocument } from '../lib/print'
   import AiSummary from './AiSummary.svelte'
+  import PgpBanner from './PgpBanner.svelte'
   import { ai, aiReady, aiUi } from '../lib/ai.svelte'
   import { remove, archive, allInArchive, allInTrash, openMoveDialog, singleAccount, toggleSpam, allInJunk, showToast, errorText, folderById, folderLabel } from '../lib/actions.svelte'
   import type { MenuEntry } from '../lib/actions.svelte'
@@ -361,6 +362,7 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
           {/if}
         </section>
       {/if}
+      <PgpBanner {view} onChanged={() => view && void load(view.id, { showRemote: view.remoteShown })} />
       {#if view.remoteBlocked > 0 && !view.remoteShown}
         <div class="banner" role="note">
           <span>🛡 {t('reader.remoteBlocked')}</span>

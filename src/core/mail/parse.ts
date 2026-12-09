@@ -1,6 +1,7 @@
 import { messageIds } from './thread'
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser'
-import type { Address, AttachmentInfo } from '../../shared/ipc'
+import type { Address, AttachmentInfo, PgpStatus } from '../../shared/ipc'
+import { pgpReader } from '../pgp/hooks'
 import { sanitizeEmailHtml, textToHtml } from './sanitize'
 
 /** Údaje pre zoznam a vyhľadávanie, vypočítané po stiahnutí originálu. */
@@ -20,6 +21,35 @@ const SHOWABLE_IMAGE = /^image\/(png|jpe?g|gif|webp|bmp)$/i
 function parse(raw: Buffer): Promise<ParsedMail> {
   // skipHtmlToText: text si z HTML odvodíme sami (bez adries obrázkov a odkazov, bez veľkých písmen v nadpisoch).
   return simpleParser(raw, { skipHtmlToText: true, skipImageLinks: true, skipTextLinks: true, skipTextToHtml: true, maxHtmlLengthToParse: 5 * 1024 * 1024 })
+}
+
+/**
+ * Správa na čítanie: zašifrovaná/podpísaná (OpenPGP) sa najprv rozšifruje alebo overí.
+ * Rozšifrovaný obsah žije len v pamäti – originál sa nemení a do vyhľadávania sa nedostane.
+ */
+export async function parseOpen(raw: Buffer): Promise<{ p: ParsedMail; pgp: PgpStatus | null }> {
+  const r = pgpReader()
+  let pgp: PgpStatus | null = null
+  if (r) {
+    const u = await r.unwrapMime(raw).catch(() => null)
+    if (u) {
+      raw = u.raw
+      pgp = u.status
+    }
+  }
+  const p = await parse(raw)
+  // Staršie „inline“ PGP v texte (bez PGP/MIME).
+  if (r && !pgp && typeof p.text === 'string' && p.text.includes('-----BEGIN PGP ')) {
+    const sender = addresses(p.from)[0]?.address ?? null
+    const u = await r.unwrapInline(p.text, sender).catch(() => null)
+    if (u) {
+      p.text = u.text
+      // HTML podoba obsahuje ten istý zašifrovaný/podpísaný blok – zobrazí sa text.
+      p.html = false
+      pgp = u.status
+    }
+  }
+  return { p, pgp }
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', euro: '€', copy: '©', reg: '®' }
@@ -95,7 +125,7 @@ export interface AttachmentContent {
 
 /** Prílohy správy s obsahom – v rovnakom poradí (index) ako v `renderMessage`. */
 export async function extractAttachments(raw: Buffer): Promise<AttachmentContent[]> {
-  const p = await parse(raw)
+  const { p } = await parseOpen(raw)
   return realAttachments(p).map((a, index) => ({
     filename: a.filename ?? `priloha-${index + 1}`,
     contentType: a.contentType ?? 'application/octet-stream',
@@ -183,6 +213,7 @@ export interface Rendered {
   remoteBlocked: number
   remoteUrls: string[]
   unsubscribe: Unsubscribe | null
+  pgp: PgpStatus | null
 }
 
 /**
@@ -190,7 +221,7 @@ export interface Rendered {
  * null = vzdialený obsah blokovaný.
  */
 export async function renderMessage(raw: Buffer, remote: Map<string, string> | null): Promise<Rendered> {
-  const p = await parse(raw)
+  const { p, pgp } = await parseOpen(raw)
   const cid = new Map<string, string>()
   const dataUri = (a: ParsedMail['attachments'][number]): string => `data:${a.contentType.toLowerCase()};base64,${a.content.toString('base64')}`
   for (const a of p.attachments) {
@@ -227,6 +258,7 @@ export async function renderMessage(raw: Buffer, remote: Map<string, string> | n
     })),
     remoteBlocked: blocked,
     remoteUrls,
-    unsubscribe: unsubscribeInfo(p)
+    unsubscribe: unsubscribeInfo(p),
+    pgp
   }
 }

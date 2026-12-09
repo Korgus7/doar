@@ -141,6 +141,8 @@ export function buildMenu(locale: UiLocale, getWindow: () => BrowserWindow | nul
         { label: t('menu.openArchive'), click: () => send('open-archive') },
         { type: 'separator' },
         { label: t('menu.settings'), accelerator: 'CmdOrCtrl+,', click: () => send('settings') },
+        // Zamknúť Doar (len so zapnutým hlavným heslom – inak sa nič nestane).
+        { label: t('menu.lock'), accelerator: 'CmdOrCtrl+Shift+L', click: () => send('lock') },
         { type: 'separator' },
         isMac ? { role: 'close', label: t('menu.close') } : { role: 'quit', label: t('menu.quit') }
       ]

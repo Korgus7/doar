@@ -36,6 +36,7 @@ Verzia návrhu: 1 (2026-10-21). Mení sa len s odôvodnením v `ROZHODNUTIA.md`.
 | `archive` | lokálny archív – súbor mbox len na čítanie (zoznam, fulltext, čítanie zo súboru); v rozhraní záporné ID; aj samostatné súbory `.eml` (len v pamäti) |
 | `rules.ts`, `templates.ts`, `unsubscribe.ts` | pravidlá pre novú poštu, šablóny správ, odhlásenie z odberu (0.9) |
 | `ai` | voliteľná AI (0.4c): `providers.ts` (Anthropic, OpenAI-kompatibilné – OpenRouter, lokálny server; streamovanie SSE), `prompts.ts` (zadania, obsah pošty ako nedôveryhodné dáta), `service.ts` (nastavenia, kľúč, spúšťanie úloh) |
+| `pgp` | OpenPGP (openpgp.js): kľúčenka (`pgp_keys` + súkromné kľúče v tajomstvách), PGP/MIME podpis a šifrovanie pri odosielaní, rozšifrovanie/overenie pri čítaní (`mail/parse` cez `pgp/hooks`) |
 | `jobs` | dlhé úlohy s priebehom a zrušením (sync, export, import) |
 
 Závislosti len smerom dole: `sync` → `mail`, `store`; `export` → `store`, `mail`. `store` nezávisí od nikoho.
@@ -46,7 +47,8 @@ Priečinok používateľských dát (`app.getPath('userData')`, na Windowse `%AP
 
 ```
 doar.db                      SQLite: metadáta, fulltext, fronty
-secrets.json                 šifrované tajomstvá (safeStorage), nikdy otvorený text
+secrets.json                 šifrované tajomstvá (safeStorage, voliteľne aj hlavným heslom), nikdy otvorený text
+master.json                  hlavné heslo (len soľ a zabalený dátový kľúč; bez neho súbor nie je)
 blobs/ab/cd/<sha256>.eml     originálne správy presne ako prišli zo servera
 logs/doar.log                diagnostika bez obsahu pošty
 ```
@@ -147,6 +149,9 @@ import_items(job_id, seq, mbox_offset, mbox_length, fingerprint, weak_key, size,
 
 archives(id PK, path UNIQUE, name, size, mtime_ms, state, message_count, doar, source, error)
 archive_folders(id PK, archive_id, key, name, special_use, total, unread)
+pgp_keys(fingerprint PK, key_id, key_ids, user_ids_json, emails, algorithm, created_at, expires_at,
+         revoked, has_secret, public_armored, added_at)              -- kľúčenka OpenPGP (migrácia 023)
+
 archive_messages(id PK, archive_id, folder_id, seq, mbox_offset, mbox_length, fingerprint,
                  subject, from_name, from_addr, to_json, date, seen, flagged, answered,
                  has_attachments, snippet)        -- lokálny archív (0.3c), súbor sa nemení

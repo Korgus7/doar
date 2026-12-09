@@ -138,6 +138,10 @@ export interface AppSettings {
   composeHtml: boolean
   /** Zoznam správ zoskupiť do konverzácií. */
   threads: boolean
+  /** OpenPGP: nové správy predvolene podpisovať (ak má konto vlastný kľúč). */
+  pgpSignByDefault: boolean
+  /** OpenPGP: k podpísaným správam priložiť vlastný verejný kľúč. */
+  pgpAttachKey: boolean
 }
 
 /** Výrazné farby kont (od 0.7.1) – predvolené, nové kontá ich dostávajú postupne. Staré prevedie migrácia 012. */
@@ -339,6 +343,54 @@ export interface MessageView {
   senderAllowed: boolean
   /** Správa ponúka odhlásenie z odberu (hlavička List-Unsubscribe): ako sa vykoná. */
   unsubscribe: 'oneClick' | 'mailto' | 'url' | null
+  /** OpenPGP: zašifrovaná alebo podpísaná správa (null = obyčajná správa). */
+  pgp?: PgpStatus | null
+}
+
+/** Stav podpisu OpenPGP. */
+export interface PgpSignature {
+  /** valid = podpis sedí, invalid = správa bola zmenená alebo podpis nesedí, unknownKey = chýba verejný kľúč odosielateľa. */
+  state: 'valid' | 'invalid' | 'unknownKey'
+  /** ID kľúča, ktorým bola správa podpísaná (16 znakov hex). */
+  keyId: string
+  /** Meno a adresa z kľúča (ak ho Doar pozná). */
+  signer: string | null
+  /** Adresa v kľúči sa nezhoduje s odosielateľom správy. */
+  senderMismatch: boolean
+}
+
+/** OpenPGP stav prijatej správy. */
+export interface PgpStatus {
+  encrypted: boolean
+  /** Zašifrovanú správu sa podarilo rozšifrovať. */
+  decrypted: boolean
+  /** Prečo sa nedala rozšifrovať: NO_KEY = chýba súkromný kľúč, FAILED = poškodená alebo nepodporovaná. */
+  error: 'NO_KEY' | 'FAILED' | null
+  signature: PgpSignature | null
+}
+
+/** Kľúč OpenPGP v kľúčenke Doaru. */
+export interface PgpKeyInfo {
+  fingerprint: string
+  keyId: string
+  userIds: string[]
+  emails: string[]
+  /** Vlastný kľúč (so súkromnou časťou) – na podpisovanie a čítanie zašifrovanej pošty. */
+  own: boolean
+  created: string | null
+  /** Platnosť kľúča (null = bez obmedzenia). */
+  expires: string | null
+  expired: boolean
+  revoked: boolean
+  algorithm: string
+}
+
+/** Voľby OpenPGP pri písaní správy. */
+export interface ComposePgp {
+  encrypt: boolean
+  sign: boolean
+  /** Priložiť vlastný verejný kľúč (adresát tak môže odpovedať zašifrovane). */
+  attachKey?: boolean
 }
 
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'error'
@@ -458,6 +510,8 @@ export interface ComposePrefill {
   draftId: number | null
   /** Pri koncepte: polia a text presne tak, ako ich používateľ napísal (aj s neplatnou adresou). */
   draft: { to: string; cc: string; bcc: string; text: string; html: string | null } | null
+  /** Predvolené voľby OpenPGP (odpoveď na zašifrovanú správu sa šifruje, koncept si pamätá svoje). */
+  pgp?: ComposePgp | null
 }
 
 /** Uloženie konceptu z okna správy. */
@@ -475,6 +529,8 @@ export interface DraftSaveInput {
   html?: string | null
   /** Nahrať na server hneď (zatvorenie okna), nie až po odklade. */
   flush?: boolean
+  /** OpenPGP voľby (zašifrovaný koncept sa na server nahrá zašifrovaný vlastným kľúčom). */
+  pgp?: ComposePgp | null
 }
 
 export interface ComposeSendInput {
@@ -492,6 +548,8 @@ export interface ComposeSendInput {
   draftId?: number | null
   /** Odoslať neskôr: čas (ISO 8601). Správa čaká vo fronte; Doar ju odošle, keď beží. */
   sendAt?: string | null
+  /** OpenPGP: zašifrovať, podpísať, priložiť verejný kľúč. */
+  pgp?: ComposePgp | null
 }
 
 /** Pravidlá pre novú poštu. */
@@ -950,6 +1008,21 @@ export interface CoreRequests {
   /** Odošle obsah AI – len na pokyn používateľa. Výsledok je len návrh, nič sa samo neodošle. */
   'ai.run': [AiRunInput, AiRunResult]
   'ai.cancel': [{ requestId: string }, void]
+  /** OpenPGP: kľúčenka. */
+  'pgp.keys': [void, PgpKeyInfo[]]
+  /** Nový vlastný kľúč pre adresu (ECC Curve25519). */
+  'pgp.generate': [{ name: string; email: string }, PgpKeyInfo]
+  /** Import z textu alebo zo súboru vybraného v dialógu. Zamknutý súkromný kľúč potrebuje heslo kľúča. */
+  'pgp.import': [{ text?: string; path?: string; passphrase?: string }, { imported: PgpKeyInfo[]; needPassphrase: boolean }]
+  /** Import kľúča z prílohy správy (application/pgp-keys, .asc). */
+  'pgp.importAttachment': [{ messageId: number; index: number }, { imported: PgpKeyInfo[]; needPassphrase: boolean }]
+  /** Verejný kľúč ako text (kopírovanie). */
+  'pgp.armored': [{ fingerprint: string }, { armored: string }]
+  /** Uloženie kľúča do súboru vybraného v dialógu. Súkromný kľúč (záloha) sa zašifruje zadaným heslom. */
+  'pgp.export': [{ fingerprint: string; path: string; secret?: boolean; passphrase?: string }, void]
+  'pgp.delete': [{ fingerprint: string }, void]
+  /** Pred odoslaním: ktorým adresátom chýba verejný kľúč a či má odosielateľ vlastný kľúč. */
+  'pgp.check': [{ accountId: number; emails: string[] }, { missing: string[]; ownKey: boolean }]
 }
 
 /** Rozšírené hľadanie (formulár): text do konkrétnych polí a filtre. Dátumy RRRR-MM-DD (vrátane). */
@@ -999,6 +1072,8 @@ export interface CoreEvents {
   'archives.changed': null
   /** Adresár sa zmenil (synchronizácia, stav synchronizácie). */
   'contacts.changed': null
+  /** Kľúčenka OpenPGP sa zmenila. */
+  'pgp.changed': null
   'archives.progress': { archiveId: number; bytesRead: number; fileSize: number; messages: number }
   /** Priebežný text odpovede AI. */
   'ai.chunk': { requestId: string; text: string }
@@ -1112,7 +1187,15 @@ export const REQUEST_CHANNELS = [
   'ai.config.set',
   'ai.models',
   'ai.run',
-  'ai.cancel'
+  'ai.cancel',
+  'pgp.keys',
+  'pgp.generate',
+  'pgp.import',
+  'pgp.importAttachment',
+  'pgp.armored',
+  'pgp.export',
+  'pgp.delete',
+  'pgp.check'
 ] as const satisfies readonly RequestChannel[]
 
 export function isRequestChannel(ch: unknown): ch is RequestChannel {
@@ -1167,6 +1250,24 @@ export interface UpdateState {
   pageOnly: boolean
   lastCheck: string | null
 }
+
+/** Hlavné heslo a zámok aplikácie (spravuje main proces). */
+export interface LockState {
+  /** Hlavné heslo je zapnuté. */
+  enabled: boolean
+  /** Doar je zamknutý – rozhranie ukáže len zadanie hesla. */
+  locked: boolean
+  /** Zamknúť po nečinnosti počítača (minúty), 0 = nie. */
+  idleMinutes: number
+  /** Zamknúť spolu s počítačom (Win+L, spánok). */
+  lockWithSystem: boolean
+  /** Po zlých pokusoch treba počkať (sekundy). */
+  waitSeconds: number
+  /** Šifrované úložisko systému je dostupné (bez neho sa hlavné heslo zapnúť nedá). */
+  secure: boolean
+}
+export const LOCK_IDLE_CHOICES = [0, 5, 15, 30, 60] as const
+export const MASTER_MIN_LENGTH = 6
 
 /** API sprístupnené rozhraniu cez preload (window.doar). */
 export interface DoarApi {
@@ -1247,6 +1348,18 @@ export interface DoarApi {
   updateSetAuto(on: boolean): void
   updateOpenPage(): void
   onUpdateState(fn: (s: UpdateState) => void): () => void
+  /** Hlavné heslo: stav zámku, odomknutie, zamknutie a nastavenie. */
+  lockState(): Promise<LockState>
+  onLockState(fn: (s: LockState) => void): () => void
+  unlock(password: string): Promise<{ ok: boolean; waitSeconds: number }>
+  lockNow(): void
+  /** Chyby: kód (MASTER_WRONG, MASTER_TOO_SHORT, SECURE_STORAGE_UNAVAILABLE…) v { ok: false, error }. */
+  masterEnable(password: string): Promise<{ ok: boolean; error?: string }>
+  masterChange(current: string, next: string): Promise<{ ok: boolean; error?: string }>
+  masterDisable(current: string): Promise<{ ok: boolean; error?: string }>
+  masterOptions(o: { idleMinutes?: number; lockWithSystem?: boolean }): Promise<LockState>
+  /** Zabudnuté heslo: zmaže uložené heslá a kľúče a reštartuje Doar. */
+  masterReset(): void
 }
 
 /** Správy core ↔ main (tajomstvá a pod.). Rozhranie k nim nemá prístup. */

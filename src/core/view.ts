@@ -44,6 +44,7 @@ export async function buildView(
     remoteBlocked: r.remoteBlocked,
     remoteShown,
     senderAllowed,
-    unsubscribe: r.unsubscribe ? (r.unsubscribe.oneClick ? 'oneClick' : r.unsubscribe.mailto ? 'mailto' : 'url') : null
+    unsubscribe: r.unsubscribe ? (r.unsubscribe.oneClick ? 'oneClick' : r.unsubscribe.mailto ? 'mailto' : 'url') : null,
+    pgp: r.pgp
   }
 }
