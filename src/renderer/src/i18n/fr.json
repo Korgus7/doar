@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "Le stockage chiffré du système n'est pas disponible.",
   "errors.AI_ENCRYPTED": "Les messages chiffrés ne sont pas envoyés à l'IA.",
   "lock.warnTitle": "Un mot de passe oublié ne peut pas être récupéré",
-  "lock.consent": "J'ai compris et je veux activer le mot de passe principal"
+  "lock.consent": "J'ai compris et je veux activer le mot de passe principal",
+  "archive.cannotDelete": "Les messages d'une archive sont en lecture seule et ne peuvent pas être supprimés – le fichier n'est jamais modifié. Retirez toute l'archive de Doar avec le × à côté de son nom dans le panneau de gauche (le fichier reste sur le disque)."
 }

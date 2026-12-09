@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "The system's encrypted storage is not available.",
   "errors.AI_ENCRYPTED": "Encrypted messages are not sent to AI.",
   "lock.warnTitle": "A forgotten password cannot be recovered",
-  "lock.consent": "I understand and want to turn on the master password"
+  "lock.consent": "I understand and want to turn on the master password",
+  "archive.cannotDelete": "Messages in an archive are read-only and cannot be deleted – the file is never changed. Remove the whole archive from Doar with the × next to its name in the left panel (the file stays on disk)."
 }

@@ -258,6 +258,11 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     {@const items = itemsById(ids)}
     <div class="multi">
       <p class="count">{t('reader.multi', { n: ids.length })}</p>
+      {#if ids.every((id) => isArchiveId(id))}
+        <!-- Správy z archívu (aj „Zachránené“): len na čítanie – žiadne tlačidlá, ktoré by nič neurobili. -->
+        <p class="readonly-note"><Icon name="archive" size={14} /> {t('archive.readOnly')}</p>
+        <p class="readonly-hint">{t('archive.cannotDelete')}</p>
+      {:else}
       <div class="multi-actions">
         <button class="btn" onclick={() => void setFlags(ids, { seen: items.some((m) => !m.seen) })}>
           {items.some((m) => !m.seen) ? t('reader.markRead') : t('reader.markUnread')}
@@ -267,6 +272,7 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
         <button class="btn" onclick={() => toggleSpam(ids)}>{allInJunk(ids) ? t('actions.notSpam') : t('actions.spam')}</button>
         <button class="btn danger" onclick={() => remove(ids)}><Icon name="trash" />{allInTrash(ids) ? t('actions.deleteForever') : t('actions.delete')}</button>
       </div>
+      {/if}
     </div>
   {:else if mail.selectedId === null}
     <p class="empty">{t('reader.empty')}</p>
@@ -770,5 +776,19 @@ img{max-width:100%;height:auto}.doar-inline-img{margin:12px 0}table{max-width:10
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .readonly-note {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+  }
+  .readonly-hint {
+    max-width: 30rem;
+    margin: 0.4rem auto 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 </style>

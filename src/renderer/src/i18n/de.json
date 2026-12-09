@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "Der verschlüsselte Systemspeicher ist nicht verfügbar.",
   "errors.AI_ENCRYPTED": "Verschlüsselte Nachrichten werden nicht an die KI gesendet.",
   "lock.warnTitle": "Ein vergessenes Passwort lässt sich nicht wiederherstellen",
-  "lock.consent": "Ich verstehe das und möchte das Hauptpasswort einschalten"
+  "lock.consent": "Ich verstehe das und möchte das Hauptpasswort einschalten",
+  "archive.cannotDelete": "Nachrichten in einem Archiv sind schreibgeschützt und können nicht gelöscht werden – die Datei wird nie geändert. Das ganze Archiv entfernen Sie mit dem × neben seinem Namen im linken Bereich (die Datei bleibt auf dem Datenträger)."
 }

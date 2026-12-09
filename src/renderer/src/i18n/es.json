@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "El almacenamiento cifrado del sistema no está disponible.",
   "errors.AI_ENCRYPTED": "Los mensajes cifrados no se envían a la IA.",
   "lock.warnTitle": "Una contraseña olvidada no se puede recuperar",
-  "lock.consent": "Lo entiendo y quiero activar la contraseña maestra"
+  "lock.consent": "Lo entiendo y quiero activar la contraseña maestra",
+  "archive.cannotDelete": "Los mensajes de un archivo son de solo lectura y no se pueden eliminar: el archivo nunca se modifica. Quite todo el archivo de Doar con la × junto a su nombre en el panel izquierdo (el archivo se queda en el disco)."
 }

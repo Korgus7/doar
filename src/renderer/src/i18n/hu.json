@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "A rendszer titkosított tárolója nem érhető el.",
   "errors.AI_ENCRYPTED": "A titkosított levél nem kerül az MI-hez.",
   "lock.warnTitle": "Az elfelejtett jelszó nem állítható vissza",
-  "lock.consent": "Megértettem, és be szeretném kapcsolni a mesterjelszót"
+  "lock.consent": "Megértettem, és be szeretném kapcsolni a mesterjelszót",
+  "archive.cannotDelete": "Az archívumban lévő levelek csak olvashatók, nem törölhetők – a fájl sosem változik. A teljes archívumot a bal oldali panelen a neve melletti × gombbal távolíthatja el (a fájl a lemezen marad)."
 }

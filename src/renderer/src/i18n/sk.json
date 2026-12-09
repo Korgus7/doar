@@ -1081,5 +1081,6 @@
   "errors.SECURE_STORAGE_UNAVAILABLE": "Šifrované úložisko systému nie je dostupné.",
   "errors.AI_ENCRYPTED": "Zašifrovaná správa sa AI neposiela.",
   "lock.warnTitle": "Zabudnuté heslo sa nedá obnoviť",
-  "lock.consent": "Rozumiem a chcem hlavné heslo zapnúť"
+  "lock.consent": "Rozumiem a chcem hlavné heslo zapnúť",
+  "archive.cannotDelete": "Správy v archíve sú len na čítanie a nedajú sa vymazať – súbor sa nikdy nemení. Celý archív z Doaru odstránite krížikom × pri jeho názve v ľavom paneli (súbor zostane na disku)."
 }

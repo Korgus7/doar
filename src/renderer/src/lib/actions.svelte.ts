@@ -184,7 +184,11 @@ export async function undoLast(): Promise<void> {
 /** Del: do Koša; v Koši natrvalo (s potvrdením). */
 export function remove(list: number[]): void {
   const ids = writable(list)
-  if (!ids.length) return
+  // Správy z archívu (aj „Zachránené“) sa nemažú – súbor archívu sa nikdy nemení. Povedať prečo, nie mlčať.
+  if (!ids.length) {
+    if (list.some((id) => isArchiveId(id))) showToast(t('archive.cannotDelete'))
+    return
+  }
   if (allInTrash(ids)) void removeForever(ids)
   else void moveTo(ids, { special: 'trash' })
 }
