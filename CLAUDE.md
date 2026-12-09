@@ -7,6 +7,7 @@ Vždy sa vracaj k:
 - `docs/ROZHODNUTIA.md` – dohodnuté rozhodnutia a licencie závislostí,
 - `docs/ARCHITEKTURA.md` – architektúra a dátový model,
 - `docs/MBOX-METADATA.md` – formát exportu a obnovy.
+- `docs/CHYBY.md` – nahlásené a ešte nevydané chyby (pred novou verziou ich oprav).
 
 ## Spolupráca
 
