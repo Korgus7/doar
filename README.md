@@ -1,5 +1,11 @@
 # Doar 1.2.0
 
+**Free, simple email client for Windows in 9 languages – no ads, no tracking.**
+
+[Download](https://github.com/Korgus7/doar/releases/latest) · [doar.sk](https://doar.sk) · [English ↓](#doar-120-english)
+
+![Doar](site/screenshot-en.webp)
+
 Doar je bezplatný e-mailový program pre Windows v duchu Outlook Expressu: jednoduchý, rýchly, bez reklám a bez sledovania. Licencia MIT.
 
 ## Novinky v 1.2.0
@@ -60,7 +66,7 @@ Stránka: https://doar.sk · kontakt: info@doar.sk
 
 ---
 
-# Doar 1.0.2 (English)
+# Doar 1.2.0 (English)
 
 Doar is a free email program for Windows in the spirit of Outlook Express: simple, fast, no ads and no tracking. MIT license.
 
